@@ -18,13 +18,10 @@
       <!-- ==================== HEADER ==================== -->
       <header class="app-header">
         <div class="brand">
-          <!-- Custom SVG Logo: stylized notebook + pink heartbeat pulse + heart -->
           <svg class="brand-logo" viewBox="0 0 132 76" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <!-- Tilted notebook/book outline in navy -->
             <path d="M48 11 L78 13 L75 66 L44 69 L38 14 Z" stroke="#0A2472" stroke-width="2.6" stroke-linejoin="round" fill="none" />
             <path d="M48 11 L56 17 L53 67" stroke="#0A2472" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none" />
             <path d="M78 13 L92 15 L88 64 L75 66" stroke="#0A2472" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-            <!-- Pink ECG / heartbeat wave -->
             <path
               d="M4 42 H19 L25 32 L30 50 L36 37 L42 44 H55 L61 28 L66 54 L72 39 L78 44 H91 C91 44 96 34 103 34 C107 34 110 37 112 40 C114 37 117 34 121 34 C128 34 130 43 125 49 L112 60 L99 49"
               stroke="#E0046A"
@@ -45,6 +42,9 @@
         </div>
 
         <div class="header-cta">
+          <button class="btn-pipeline-pill" id="pipelineBtn" type="button">
+            <span>⚙ AI Workflow Architecture</span>
+          </button>
           <span class="header-cta-text">Turn Textbooks into Engaging Learning Videos</span>
           <span class="header-play-badge" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -64,7 +64,6 @@
             <button class="step-item is-active" data-step="1" type="button">
               <span class="step-num">1</span>
               <span class="step-icon" aria-hidden="true">
-                <!-- Open Book Icon -->
                 <svg viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M4 6.5C4 5.67 4.67 5 5.5 5H15C17.76 5 20 7.24 20 10V27C20 25.34 18.66 24 17 24H5.5C4.67 24 4 23.33 4 22.5V6.5Z" stroke="#0A2472" stroke-width="2.4" fill="#FFFFFF" />
                   <path d="M36 6.5C36 5.67 35.33 5 34.5 5H25C22.24 5 20 7.24 20 10V27C20 25.34 21.34 24 23 24H34.5C35.33 24 36 23.33 36 22.5V6.5Z" stroke="#0A2472" stroke-width="2.4" fill="#FFFFFF" />
@@ -77,7 +76,6 @@
             <button class="step-item" data-step="2" type="button">
               <span class="step-num">2</span>
               <span class="step-icon" aria-hidden="true">
-                <!-- AI Chip Icon -->
                 <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <rect x="9" y="9" width="22" height="22" rx="4" stroke="#0A2472" stroke-width="2.4" fill="#FFFFFF" />
                   <path d="M15 4V9M20 4V9M25 4V9M15 31V36M20 31V36M25 31V36M4 15H9M4 20H9M4 25H9M31 15H36M31 20H36M31 25H36" stroke="#0A2472" stroke-width="2.2" stroke-linecap="round" />
@@ -90,7 +88,6 @@
             <button class="step-item" data-step="3" type="button">
               <span class="step-num">3</span>
               <span class="step-icon" aria-hidden="true">
-                <!-- Clapperboard / Storyboard Icon -->
                 <svg viewBox="0 0 40 36" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <rect x="4" y="13" width="32" height="19" rx="3" fill="#0A2472" />
                   <path d="M4 13L7 6H35L32 13H4Z" stroke="#0A2472" stroke-width="2" fill="#FFFFFF" stroke-linejoin="round" />
@@ -104,7 +101,6 @@
             <button class="step-item" data-step="4" type="button">
               <span class="step-num">4</span>
               <span class="step-icon" aria-hidden="true">
-                <!-- Animation Play Icon -->
                 <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M9 6.5C9 5.3 10.3 4.6 11.3 5.2L30.2 16.7C31.2 17.3 31.2 18.7 30.2 19.3L11.3 30.8C10.3 31.4 9 30.7 9 29.5V6.5Z" fill="#0A2472" />
                 </svg>
@@ -177,13 +173,26 @@
                     </div>
                   </div>
 
-                  <div class="form-row-bottom">
-                    <div class="field field-spacer" aria-hidden="true"></div>
-                    <div class="field field-chapter">
+                  <div class="form-row-two">
+                    <div class="field">
                       <label for="chapterSelect">Chapter</label>
                       <div class="select-box">
                         <select id="chapterSelect" aria-label="Chapter">
                           <option value="2" selected>2. Journey of a River</option>
+                        </select>
+                        <svg class="select-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                          <path d="M5 7.5L10 12.5L15 7.5" stroke="#0A2472" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="narrativeSelect">Narrative Style <span class="new-badge">DYNAMIC</span></label>
+                      <div class="select-box">
+                        <select id="narrativeSelect" aria-label="Narrative Style">
+                          <option value="diary" selected>River's First-Person Diary</option>
+                          <option value="explore">Explorer &amp; Science Guide</option>
+                          <option value="quiz">Mystery &amp; Quiz Quest</option>
                         </select>
                         <svg class="select-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                           <path d="M5 7.5L10 12.5L15 7.5" stroke="#0A2472" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -197,18 +206,14 @@
 
                 <div class="bulb-callout">
                   <svg class="bulb-icon" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <!-- Rays -->
                     <path d="M32 6V12M12 16L17 20M52 16L47 20M8 31H14M50 31H56" stroke="#0A2472" stroke-width="2.6" stroke-linecap="round" />
-                    <!-- Bulb glass -->
                     <path d="M21 38C17.8 34.8 16 30.8 16 26.5C16 17.9 23.2 12 32 12C40.8 12 48 17.9 48 26.5C48 30.8 46.2 34.8 43 38C41 40 40 42 40 44.5H24C24 42 23 40 21 38Z" fill="#FFD92E" stroke="#0A2472" stroke-width="2.6" stroke-linejoin="round" />
-                    <!-- Filament -->
                     <path d="M28 44V35L25 29M36 44V35L39 29M25 29C27.5 31 36.5 31 39 29" stroke="#0A2472" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                    <!-- Screw base -->
                     <rect x="24" y="44.5" width="16" height="4.5" rx="2" fill="#B8C4DB" stroke="#0A2472" stroke-width="2.2" />
                     <rect x="25.5" y="49" width="13" height="4.5" rx="2" fill="#9BA8C4" stroke="#0A2472" stroke-width="2.2" />
                     <path d="M29 53.5H35C35 55.5 33.7 57 32 57C30.3 57 29 55.5 29 53.5Z" fill="#0A2472" />
                   </svg>
-                  <p class="bulb-text">Learn about the journey<br />of a river!</p>
+                  <p class="bulb-text" id="bulbText">Hear Godavari tell<br />its own story!</p>
                 </div>
 
                 <button class="btn-generate" id="generateBtn" type="button">
@@ -222,7 +227,7 @@
                   </svg>
                 </button>
 
-                <p class="prototype-note center-note">Prototype: video pre-generated using AI tools</p>
+                <p class="prototype-note center-note">Dynamic in-browser AI workflow • Grounded in NCERT Ch. 2 • Watermark-free</p>
               </div>
 
               <!-- OVERLAY PANEL FOR STEPS 2, 3, 4 -->
@@ -238,7 +243,7 @@
                 </div>
 
                 <div class="flow-footer">
-                  <span class="prototype-note flow-note">Prototype: video pre-generated using AI tools</span>
+                  <span class="prototype-note flow-note" id="flowFooterNote">Source: NCERT Class 5 TWAU Ch. 2</span>
                   <div class="flow-actions">
                     <button class="btn-secondary" id="flowBackBtn" type="button">← Back</button>
                     <button class="btn-next" id="flowNextBtn" type="button">Next →</button>
@@ -247,19 +252,24 @@
               </div>
             </div>
 
-            <!-- RIGHT COLUMN: VIDEO PLAYER + DOWNLOAD BUTTON -->
+            <!-- RIGHT COLUMN: DYNAMIC WATERMARK-FREE VIDEO PLAYER -->
             <div class="video-column">
               <div class="card video-card">
                 <div class="video-frame" id="videoFrame">
-                  <video
-                    id="lessonVideo"
-                    preload="metadata"
-                    poster="assets/poster.jpg"
-                    playsinline
-                  >
-                    <source src="assets/lesson-video.mp4" type="video/mp4" />
-                    Your browser does not support the HTML5 video tag.
-                  </video>
+                  <img
+                    id="posterPreview"
+                    src="assets/poster.jpg"
+                    alt="Journey of a River (Class 5 - TWAU) preview"
+                    class="poster-preview"
+                  />
+                  <canvas
+                    id="lessonCanvas"
+                    class="lesson-canvas"
+                    width="832"
+                    height="468"
+                    hidden
+                    aria-label="Dynamically generated animated lesson video"
+                  ></canvas>
 
                   <!-- Custom Controls Bar -->
                   <div class="video-controls" id="videoControls">
@@ -279,7 +289,7 @@
                       </svg>
                     </button>
 
-                    <span class="vc-time" id="timeDisplay">0:00 / 2:30</span>
+                    <span class="vc-time" id="timeDisplay">0:00 / 1:45</span>
 
                     <div class="vc-seek-wrap">
                       <input
@@ -289,7 +299,7 @@
                         min="0"
                         max="100"
                         value="0"
-                        step="0.1"
+                        step="0.2"
                         aria-label="Seek video"
                       />
                     </div>
@@ -298,8 +308,8 @@
                       class="vc-btn"
                       id="muteBtn"
                       type="button"
-                      aria-label="Mute audio"
-                      title="Mute / Unmute"
+                      aria-label="Mute voiceover"
+                      title="Mute / Unmute Voiceover"
                     >
                       <svg class="icon-vol-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M3 9H7.5L13 4.5V19.5L7.5 15H3V9Z" />
@@ -330,21 +340,19 @@
                 <div class="video-actions-bar">
                   <div class="video-meta-note">
                     <span class="video-status-dot" id="videoStatusDot"></span>
-                    <span id="videoStatusText">Ready to preview • Journey of a River (Class 5 - TWAU)</span>
+                    <span id="videoStatusText">Click Generate to build a live, watermark-free video</span>
                   </div>
-                  <a
+                  <button
                     id="downloadBtn"
-                    class="btn-download is-disabled"
-                    href="assets/lesson-video.mp4"
-                    download="Journey-of-a-River.mp4"
-                    aria-disabled="true"
-                    tabindex="-1"
+                    class="btn-download"
+                    type="button"
+                    disabled
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M12 3V15M7 10L12 15L17 10M4 19H20" />
                     </svg>
-                    <span>Download Video</span>
-                  </a>
+                    <span id="downloadLabel">Export Video</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -363,7 +371,6 @@
 
             <div class="benefits-grid">
               <div class="benefit-item">
-                <!-- Blue Graduation Cap -->
                 <svg class="benefit-icon" viewBox="0 0 72 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <path d="M18 28V40C18 45 26 49 36 49C46 49 54 45 54 40V28L36 37L18 28Z" fill="#0B5ED7" stroke="#0A2472" stroke-width="2.4" stroke-linejoin="round" />
                   <path d="M6 23L36 9L66 23L36 37L6 23Z" fill="#1D7AF3" stroke="#0A2472" stroke-width="2.4" stroke-linejoin="round" />
@@ -375,7 +382,6 @@
               </div>
 
               <div class="benefit-item">
-                <!-- Cute Pink Brain -->
                 <svg class="benefit-icon" viewBox="0 0 72 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <path d="M35 12C29 10 22 13 20 19C14 20 10 26 12 32C10 38 14 45 21 46C23 51 30 53 35 49V12Z" fill="#FF85B3" stroke="#7A2048" stroke-width="2.4" stroke-linejoin="round" />
                   <path d="M37 12C43 10 50 13 52 19C58 20 62 26 60 32C62 38 58 45 51 46C49 51 42 53 37 49V12Z" fill="#FF9FC3" stroke="#7A2048" stroke-width="2.4" stroke-linejoin="round" />
@@ -385,7 +391,6 @@
               </div>
 
               <div class="benefit-item">
-                <!-- Bright Yellow Star -->
                 <svg class="benefit-icon" viewBox="0 0 72 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <path d="M36 6L43.6 21.4L60.6 23.9L48.3 35.9L51.2 52.8L36 44.8L20.8 52.8L23.7 35.9L11.4 23.9L28.4 21.4L36 6Z" fill="#FFD124" stroke="#E09100" stroke-width="2.6" stroke-linejoin="round" />
                 </svg>
@@ -393,27 +398,18 @@
               </div>
 
               <div class="benefit-item">
-                <!-- Cute Smiling Cartoon Girl Face -->
                 <svg class="benefit-icon" viewBox="0 0 72 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <!-- Pigtails -->
                   <circle cx="15" cy="27" r="7.5" fill="#5A3321" stroke="#2D180E" stroke-width="2.2" />
                   <circle cx="57" cy="27" r="7.5" fill="#5A3321" stroke="#2D180E" stroke-width="2.2" />
-                  <!-- Pink hair ties -->
                   <circle cx="21" cy="25" r="3" fill="#E0046A" />
                   <circle cx="51" cy="25" r="3" fill="#E0046A" />
-                  <!-- Head base / hair -->
                   <circle cx="36" cy="28" r="18.5" fill="#5A3321" stroke="#2D180E" stroke-width="2.2" />
-                  <!-- Face -->
                   <ellipse cx="36" cy="34" rx="16.5" ry="15" fill="#FFD3B6" stroke="#2D180E" stroke-width="2.2" />
-                  <!-- Bangs -->
                   <path d="M19 30C21 21 28 17 36 17C44 17 51 21 53 30C49 26 44 25 40 27C37 22 31 22 28 27C25 25 21 26 19 30Z" fill="#5A3321" stroke="#2D180E" stroke-width="2" stroke-linejoin="round" />
-                  <!-- Eyes -->
                   <circle cx="29.5" cy="33.5" r="2.2" fill="#2D180E" />
                   <circle cx="42.5" cy="33.5" r="2.2" fill="#2D180E" />
-                  <!-- Blush -->
                   <ellipse cx="25" cy="38.5" rx="3.2" ry="1.8" fill="#F8A5B8" opacity="0.8" />
                   <ellipse cx="47" cy="38.5" rx="3.2" ry="1.8" fill="#F8A5B8" opacity="0.8" />
-                  <!-- Smile -->
                   <path d="M30 39.5C31.5 43.8 40.5 43.8 42 39.5H30Z" fill="#E55C7A" stroke="#2D180E" stroke-width="1.8" stroke-linejoin="round" />
                 </svg>
                 <p class="benefit-label">Makes Learning<br />Fun</p>
@@ -433,7 +429,28 @@
     </div>
   </div>
 
+  <!-- ==================== AI PIPELINE ARCHITECTURE MODAL ==================== -->
+  <div class="modal-backdrop" id="pipelineModal" hidden role="dialog" aria-modal="true" aria-labelledby="pipelineModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">Prototype → Production Roadmap</span>
+          <h2 id="pipelineModalTitle">Dynamic AI Video Generation Architecture</h2>
+        </div>
+        <button class="modal-close" id="pipelineCloseBtn" type="button" aria-label="Close modal">×</button>
+      </div>
+      <div class="modal-body" id="pipelineBody">
+        <!-- Populated by script.js -->
+      </div>
+      <div class="modal-footer">
+        <span class="prototype-note">No Gemini watermark • Every narrative generates a unique animated script &amp; downloadable video</span>
+        <button class="btn-next" id="pipelineDoneBtn" type="button">Got It</button>
+      </div>
+    </div>
+  </div>
+
   <script src="data.js"></script>
+  <script src="video-engine.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

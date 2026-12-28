@@ -1,6 +1,7 @@
 /* ==========================================================================
-   AI Lesson Video Generator — Interactive Prototype Script
-   Plain JavaScript, no dependencies, no API keys.
+   AI Lesson Video Generator — Dynamic Interactive Prototype
+   Connects NCERT Ch. 2 data + Narrative Style selector + Editable Storyboard
+   + Watermark-Free Canvas 2D Engine + Web Speech TTS + MediaRecorder Export
    ========================================================================== */
 
 (function () {
@@ -8,6 +9,8 @@
 
   // Elements
   const appCanvas = document.getElementById("appCanvas");
+  const narrativeSelect = document.getElementById("narrativeSelect");
+  const bulbText = document.getElementById("bulbText");
   const generateBtn = document.getElementById("generateBtn");
   const stepItems = Array.from(document.querySelectorAll(".step-item"));
 
@@ -15,12 +18,14 @@
   const flowStepPill = document.getElementById("flowStepPill");
   const flowTitle = document.getElementById("flowTitle");
   const flowBody = document.getElementById("flowBody");
+  const flowFooterNote = document.getElementById("flowFooterNote");
   const flowCloseBtn = document.getElementById("flowCloseBtn");
   const flowBackBtn = document.getElementById("flowBackBtn");
   const flowNextBtn = document.getElementById("flowNextBtn");
 
   const videoFrame = document.getElementById("videoFrame");
-  const video = document.getElementById("lessonVideo");
+  const posterPreview = document.getElementById("posterPreview");
+  const lessonCanvas = document.getElementById("lessonCanvas");
   const playPauseBtn = document.getElementById("playPauseBtn");
   const iconPlay = playPauseBtn.querySelector(".icon-play");
   const iconPause = playPauseBtn.querySelector(".icon-pause");
@@ -31,35 +36,106 @@
   const iconVolOff = muteBtn.querySelector(".icon-vol-off");
   const fullscreenBtn = document.getElementById("fullscreenBtn");
   const downloadBtn = document.getElementById("downloadBtn");
+  const downloadLabel = document.getElementById("downloadLabel");
   const videoStatusDot = document.getElementById("videoStatusDot");
   const videoStatusText = document.getElementById("videoStatusText");
+
+  const pipelineBtn = document.getElementById("pipelineBtn");
+  const pipelineModal = document.getElementById("pipelineModal");
+  const pipelineBody = document.getElementById("pipelineBody");
+  const pipelineCloseBtn = document.getElementById("pipelineCloseBtn");
+  const pipelineDoneBtn = document.getElementById("pipelineDoneBtn");
 
   let currentStep = 1;
   let maxUnlockedStep = 1;
   let animationTimer = null;
-  let isVideoReady = false;
+  let isGenerated = false;
+  let activeModeId = narrativeSelect.value || "diary";
+  let editableScenes = cloneModeScenes(activeModeId);
 
-  /* ---------------- DESKTOP 1536x1024 CANVAS SCALING ---------------- */
+  function cloneModeScenes(modeId) {
+    const mode = NARRATIVE_MODES[modeId] || NARRATIVE_MODES.diary;
+    return mode.scenes.map((s) => ({ ...s }));
+  }
+
+  function formatTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* ---------------- VIDEO ENGINE INIT ---------------- */
+  const engine = new LessonVideoEngine(lessonCanvas, {
+    onPlayState(playing) {
+      iconPlay.toggleAttribute("hidden", playing);
+      iconPause.toggleAttribute("hidden", !playing);
+      playPauseBtn.setAttribute("aria-label", playing ? "Pause video" : "Play video");
+    },
+    onMuteState(muted) {
+      iconVolOn.toggleAttribute("hidden", muted);
+      iconVolOff.toggleAttribute("hidden", !muted);
+      muteBtn.setAttribute("aria-label", muted ? "Unmute voiceover" : "Mute voiceover");
+    },
+    onTimeUpdate(cur, total) {
+      timeDisplay.textContent = `${formatTime(cur)} / ${formatTime(total)}`;
+      const pct = total > 0 ? (cur / total) * 100 : 0;
+      seekBar.value = pct;
+      seekBar.style.setProperty("--seek-progress", `${pct}%`);
+    }
+  });
+
+  function updateTotalDurationPreview() {
+    const total = editableScenes.reduce((sum, s) => sum + (Number(s.duration) || 10), 0);
+    timeDisplay.textContent = `0:00 / ${formatTime(total)}`;
+  }
+
+  /* ---------------- DESKTOP 1536x1024 SCALING ---------------- */
   function updateCanvasScale() {
     if (window.innerWidth <= 900) {
       appCanvas.style.transform = "none";
       return;
     }
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const scale = Math.min(vw / 1536, vh / 1024);
+    const scale = Math.min(window.innerWidth / 1536, window.innerHeight / 1024);
     appCanvas.style.transform = `scale(${scale})`;
   }
 
   window.addEventListener("resize", updateCanvasScale);
   updateCanvasScale();
 
+  /* ---------------- NARRATIVE STYLE SWITCHER ---------------- */
+  function applyNarrativeMode(modeId) {
+    activeModeId = modeId;
+    const mode = NARRATIVE_MODES[modeId] || NARRATIVE_MODES.diary;
+    editableScenes = cloneModeScenes(modeId);
+
+    const lines = mode.bulbText.split("\n");
+    bulbText.innerHTML = lines.map(escapeHtml).join("<br />");
+
+    if (isGenerated) {
+      engine.loadScenes(editableScenes);
+      videoStatusText.textContent = `Updated to "${mode.label}" • Ready to play or export`;
+    } else {
+      updateTotalDurationPreview();
+    }
+  }
+
+  narrativeSelect.addEventListener("change", () => {
+    applyNarrativeMode(narrativeSelect.value);
+  });
+
   /* ---------------- STEPPER STATE ---------------- */
   function setActiveStep(step) {
     currentStep = step;
-    if (step > maxUnlockedStep) {
-      maxUnlockedStep = step;
-    }
+    if (step > maxUnlockedStep) maxUnlockedStep = step;
 
     stepItems.forEach((item) => {
       const s = Number(item.dataset.step);
@@ -75,11 +151,8 @@
         closeOverlay();
         setActiveStep(1);
       } else if (target <= maxUnlockedStep) {
-        if (target >= 2 && target <= 4) {
-          showFlowStep(target);
-        } else if (target === 5) {
-          completeToStep5();
-        }
+        if (target >= 2 && target <= 4) showFlowStep(target);
+        else if (target === 5) completeToStep5();
       }
     });
   });
@@ -97,14 +170,6 @@
     flowOverlay.hidden = true;
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function showFlowStep(step) {
     clearAnimationTimer();
     setActiveStep(step);
@@ -112,12 +177,15 @@
     flowStepPill.textContent = `Step ${step} of 5`;
     flowNextBtn.disabled = false;
 
+    const mode = NARRATIVE_MODES[activeModeId] || NARRATIVE_MODES.diary;
+    flowFooterNote.textContent = `Mode: ${mode.label} • NCERT Ch. 2`;
+
     if (step === 2) {
-      flowTitle.textContent = "AI Processing — Key Points";
+      flowTitle.textContent = "AI Processing — Grounded Key Points";
       flowBackBtn.textContent = "← Chapter";
       flowNextBtn.textContent = "Next →";
 
-      const itemsHtml = LESSON_DATA.keyPoints
+      const itemsHtml = mode.keyPoints
         .map(
           (kp) => `
             <li class="keypoint-item">
@@ -130,23 +198,30 @@
 
       flowBody.innerHTML = `
         <div class="flow-notice">
-          <strong>Note:</strong> ${escapeHtml(LESSON_DATA.missingChapterNotice)}
+          <strong>${escapeHtml(mode.badge)}:</strong> ${escapeHtml(mode.description)}
         </div>
         <ul class="keypoints-list">${itemsHtml}</ul>
       `;
     } else if (step === 3) {
-      flowTitle.textContent = "Script & Storyboard";
+      flowTitle.textContent = "Editable Script & Storyboard";
       flowBackBtn.textContent = "← Back";
-      flowNextBtn.textContent = "Next →";
+      flowNextBtn.textContent = "Generate Animation →";
 
-      const rowsHtml = LESSON_DATA.storyboard
+      const totalSec = editableScenes.reduce((sum, s) => sum + (Number(s.duration) || 10), 0);
+      const rowsHtml = editableScenes
         .map(
-          (row) => `
+          (row, idx) => `
             <tr>
-              <td><span class="scene-badge">${escapeHtml(row.scene)}</span></td>
-              <td>${escapeHtml(row.visual)}</td>
-              <td>${escapeHtml(row.narration)}</td>
-              <td><span class="duration-pill">${escapeHtml(row.duration)}</span></td>
+              <td><span class="scene-badge">${idx + 1}</span></td>
+              <td><strong>${escapeHtml(row.title)}</strong><br />${escapeHtml(row.visual)}</td>
+              <td>
+                <textarea
+                  class="narration-edit"
+                  data-scene-idx="${idx}"
+                  aria-label="Edit narration for scene ${idx + 1}"
+                >${escapeHtml(row.narration)}</textarea>
+              </td>
+              <td><span class="duration-pill">${formatTime(row.duration)}</span></td>
             </tr>
           `
         )
@@ -154,46 +229,54 @@
 
       flowBody.innerHTML = `
         <div class="flow-notice">
-          <strong>Total Video Duration:</strong> ${formatTime(video.duration || 150.4)} (from real MP4 metadata).
+          <strong>Tip:</strong> Edit any scene narration below — your changes update both subtitles and live voiceover! Total: <strong>${formatTime(totalSec)}</strong>
         </div>
         <table class="storyboard-table">
           <thead>
             <tr>
               <th>#</th>
-              <th>Visual</th>
-              <th>Narration</th>
+              <th>Visual Scene</th>
+              <th>Narration (Editable)</th>
               <th>Time</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
         </table>
       `;
+
+      // Bind live narration editing
+      flowBody.querySelectorAll(".narration-edit").forEach((ta) => {
+        ta.addEventListener("input", () => {
+          const i = Number(ta.dataset.sceneIdx);
+          if (editableScenes[i]) {
+            editableScenes[i].narration = ta.value;
+          }
+        });
+      });
     } else if (step === 4) {
-      flowTitle.textContent = "Create Animation & Narration";
+      flowTitle.textContent = "Rendering Animation & Voiceover";
       flowBackBtn.textContent = "← Back";
       flowNextBtn.textContent = "Preview Video →";
       flowNextBtn.disabled = true;
 
-      const stagesHtml = LESSON_DATA.generationStages
-        .map(
-          (stage, idx) => `
-            <div class="progress-stage">
-              <div class="progress-stage-top">
-                <span>${escapeHtml(stage.label)}</span>
-                <span class="progress-pct" id="pct-${idx}">0%</span>
-              </div>
-              <div class="progress-track">
-                <div class="progress-fill" id="bar-${idx}"></div>
-              </div>
+      const stagesHtml = GENERATION_STAGES.map(
+        (stage, idx) => `
+          <div class="progress-stage">
+            <div class="progress-stage-top">
+              <span>${escapeHtml(stage.label)}</span>
+              <span class="progress-pct" id="pct-${idx}">0%</span>
             </div>
-          `
-        )
-        .join("");
+            <div class="progress-track">
+              <div class="progress-fill" id="bar-${idx}"></div>
+            </div>
+          </div>
+        `
+      ).join("");
 
       flowBody.innerHTML = `
         <div class="progress-stage-list">${stagesHtml}</div>
         <div class="flow-ready-note" id="readyNote" hidden>
-          Animation &amp; narration ready! Click <strong>Preview Video →</strong> to load Step 5.
+          Watermark-free video generated! Click <strong>Preview Video →</strong> to watch &amp; export.
         </div>
       `;
 
@@ -202,7 +285,7 @@
   }
 
   function runProgressSimulation() {
-    const count = LESSON_DATA.generationStages.length;
+    const count = GENERATION_STAGES.length;
     const progress = new Array(count).fill(0);
     let activeIdx = 0;
 
@@ -215,53 +298,41 @@
         return;
       }
 
-      progress[activeIdx] = Math.min(100, progress[activeIdx] + 20);
+      progress[activeIdx] = Math.min(100, progress[activeIdx] + 25);
       const bar = document.getElementById(`bar-${activeIdx}`);
       const pct = document.getElementById(`pct-${activeIdx}`);
       if (bar) bar.style.width = `${progress[activeIdx]}%`;
       if (pct) pct.textContent = `${progress[activeIdx]}%`;
 
-      if (progress[activeIdx] >= 100) {
-        activeIdx += 1;
-      }
-    }, 140);
+      if (progress[activeIdx] >= 100) activeIdx += 1;
+    }, 130);
   }
 
   function completeToStep5() {
     closeOverlay();
     setActiveStep(5);
+    isGenerated = true;
 
-    if (!isVideoReady) {
-      video.load();
-      isVideoReady = true;
-    }
+    posterPreview.hidden = true;
+    lessonCanvas.hidden = false;
+    engine.loadScenes(editableScenes);
 
-    // Enable Download Video button
-    downloadBtn.classList.remove("is-disabled");
-    downloadBtn.removeAttribute("aria-disabled");
-    downloadBtn.removeAttribute("tabindex");
-    downloadBtn.setAttribute("download", LESSON_DATA.downloadFilename);
-
-    // Update status indicator
+    downloadBtn.disabled = false;
+    const mode = NARRATIVE_MODES[activeModeId] || NARRATIVE_MODES.diary;
     videoStatusDot.classList.add("is-ready");
-    videoStatusText.textContent = "Final video ready! Click Play or Download Video.";
+    videoStatusText.textContent = `Ready • "${mode.label}" (Watermark-free • Voiceover enabled)`;
 
-    // Scroll video into view on mobile
     if (window.innerWidth <= 900) {
       videoFrame.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }
 
-  // Flow navigation buttons
-  generateBtn.addEventListener("click", () => {
-    showFlowStep(2);
-  });
-
+  // Flow buttons
+  generateBtn.addEventListener("click", () => showFlowStep(2));
   flowCloseBtn.addEventListener("click", () => {
     closeOverlay();
     setActiveStep(1);
   });
-
   flowBackBtn.addEventListener("click", () => {
     if (currentStep <= 2) {
       closeOverlay();
@@ -270,101 +341,92 @@
       showFlowStep(currentStep - 1);
     }
   });
-
   flowNextBtn.addEventListener("click", () => {
-    if (currentStep === 2) {
-      showFlowStep(3);
-    } else if (currentStep === 3) {
-      showFlowStep(4);
-    } else if (currentStep === 4) {
-      completeToStep5();
-    }
+    if (currentStep === 2) showFlowStep(3);
+    else if (currentStep === 3) showFlowStep(4);
+    else if (currentStep === 4) completeToStep5();
   });
 
-  /* ---------------- VIDEO PLAYER CONTROLS ---------------- */
-  function formatTime(seconds) {
-    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, "0")}`;
-  }
-
-  function updateTimeAndSeek() {
-    const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
-    const cur = video.currentTime || 0;
-    timeDisplay.textContent = `${formatTime(cur)} / ${formatTime(dur || 150.4)}`;
-
-    const pct = dur > 0 ? (cur / dur) * 100 : 0;
-    seekBar.value = pct;
-    seekBar.style.setProperty("--seek-progress", `${pct}%`);
-  }
-
-  function updatePlayPauseUI() {
-    const playing = !video.paused && !video.ended;
-    iconPlay.toggleAttribute("hidden", playing);
-    iconPause.toggleAttribute("hidden", !playing);
-    playPauseBtn.setAttribute("aria-label", playing ? "Pause video" : "Play video");
-  }
-
-  function updateMuteUI() {
-    const muted = video.muted || video.volume === 0;
-    iconVolOn.toggleAttribute("hidden", muted);
-    iconVolOff.toggleAttribute("hidden", !muted);
-    muteBtn.setAttribute("aria-label", muted ? "Unmute audio" : "Mute audio");
-  }
-
-  function togglePlay() {
-    if (video.paused || video.ended) {
-      video.play().catch(() => {
-        // Ignore autoplay/playback promise rejection if blocked
-      });
-    } else {
-      video.pause();
+  /* ---------------- VIDEO CONTROLS ---------------- */
+  function handlePlayClick() {
+    if (!isGenerated) {
+      showFlowStep(2);
+      return;
     }
+    engine.togglePlay();
   }
 
-  playPauseBtn.addEventListener("click", togglePlay);
-  video.addEventListener("click", togglePlay);
-  video.addEventListener("play", updatePlayPauseUI);
-  video.addEventListener("pause", updatePlayPauseUI);
-  video.addEventListener("ended", updatePlayPauseUI);
-  video.addEventListener("loadedmetadata", updateTimeAndSeek);
-  video.addEventListener("timeupdate", updateTimeAndSeek);
+  playPauseBtn.addEventListener("click", handlePlayClick);
+  lessonCanvas.addEventListener("click", handlePlayClick);
+  posterPreview.addEventListener("click", handlePlayClick);
 
   seekBar.addEventListener("input", () => {
-    const dur = video.duration;
-    if (Number.isFinite(dur) && dur > 0) {
-      const target = (Number(seekBar.value) / 100) * dur;
-      video.currentTime = target;
-      seekBar.style.setProperty("--seek-progress", `${seekBar.value}%`);
-    }
+    if (!isGenerated) return;
+    const target = (Number(seekBar.value) / 100) * engine.totalDuration;
+    engine.seek(target);
   });
 
   muteBtn.addEventListener("click", () => {
-    video.muted = !video.muted;
-    updateMuteUI();
+    engine.setMuted(!engine.muted);
   });
 
   fullscreenBtn.addEventListener("click", () => {
     if (document.fullscreenElement || document.webkitFullscreenElement) {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      } else if (document.webkitExitFullscreen) {
-        document.webkitExitFullscreen();
-      }
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
     } else {
-      if (videoFrame.requestFullscreen) {
-        videoFrame.requestFullscreen();
-      } else if (videoFrame.webkitRequestFullscreen) {
-        videoFrame.webkitRequestFullscreen();
-      } else if (video.webkitEnterFullscreen) {
-        video.webkitEnterFullscreen();
-      }
+      if (videoFrame.requestFullscreen) videoFrame.requestFullscreen();
+      else if (videoFrame.webkitRequestFullscreen) videoFrame.webkitRequestFullscreen();
     }
   });
 
+  /* ---------------- REAL WATERMARK-FREE EXPORT ---------------- */
+  downloadBtn.addEventListener("click", async () => {
+    if (!isGenerated || engine.exporting) return;
+    downloadBtn.disabled = true;
+    const safeMode = activeModeId.replace(/[^a-z0-9]/gi, "-");
+    const filename = `Journey-of-a-River-${safeMode}.webm`;
+    try {
+      await engine.exportVideo(filename, (pct, sceneNum, totalScenes) => {
+        downloadLabel.textContent = `Exporting ${pct}%`;
+        videoStatusText.textContent = `Rendering scene ${sceneNum}/${totalScenes} to watermark-free WebM…`;
+      });
+      videoStatusText.textContent = `Downloaded ${filename}! (Zero watermark)`;
+    } catch (err) {
+      videoStatusText.textContent = err.message || "Export failed in this browser.";
+    } finally {
+      downloadLabel.textContent = "Export Video";
+      downloadBtn.disabled = false;
+    }
+  });
+
+  /* ---------------- AI PIPELINE MODAL ---------------- */
+  pipelineBody.innerHTML = PIPELINE_ARCHITECTURE.map(
+    (item) => `
+      <div class="arch-step">
+        <span class="arch-num">${escapeHtml(item.step)}</span>
+        <div>
+          <div class="arch-title">${escapeHtml(item.title)}</div>
+          <div class="arch-desc">${escapeHtml(item.desc)}</div>
+        </div>
+      </div>
+    `
+  ).join("");
+
+  function openPipelineModal() {
+    pipelineModal.hidden = false;
+  }
+  function closePipelineModal() {
+    pipelineModal.hidden = true;
+  }
+
+  pipelineBtn.addEventListener("click", openPipelineModal);
+  pipelineCloseBtn.addEventListener("click", closePipelineModal);
+  pipelineDoneBtn.addEventListener("click", closePipelineModal);
+  pipelineModal.addEventListener("click", (e) => {
+    if (e.target === pipelineModal) closePipelineModal();
+  });
+
   // Initial UI sync
-  updateTimeAndSeek();
-  updatePlayPauseUI();
-  updateMuteUI();
+  applyNarrativeMode(activeModeId);
 })();
