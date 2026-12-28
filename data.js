@@ -392,3 +392,85 @@ const PIPELINE_ARCHITECTURE = [
     desc: "Caches generated videos by (chapter, narrative_style, language), runs automated fact/age checks before serving, and avoids wasting API credits on repeated views."
   }
 ];
+
+// Interactive Quiz grounded strictly in NCERT Class 5 TWAU Chapter 2 (Reprint 2026-27)
+const QUIZ_QUESTIONS = [
+  {
+    question: "Where does the river Godavari begin its journey?",
+    options: [
+      "Brahmagiri Hills, Trimbakeshwar (Maharashtra)",
+      "Sundarbans in West Bengal",
+      "Himalayas in Uttarakhand",
+      "Chennai coast in Tamil Nadu"
+    ],
+    answer: 0,
+    explanation: "Godavari starts as a small stream high up in the Brahmagiri Hills of the Western Ghats at Trimbakeshwar in Maharashtra (Page 21)."
+  },
+  {
+    question: "What are the smaller streams that join a big river called?",
+    options: ["Deltas", "Reservoirs", "Tributaries", "Canals"],
+    answer: 2,
+    explanation: "The small streams joining Godavari—such as Manjira, Indravati, and Sabari—are called tributaries (Pages 21–22)."
+  },
+  {
+    question: "How long is Godavari before it joins the Bay of Bengal?",
+    options: ["465 km", "900 km", "1,465 km", "2,500 km"],
+    answer: 2,
+    explanation: "Godavari travels 1,465 kilometres and is the second longest river in India after river Ganga (Page 21)."
+  },
+  {
+    question: "Why is Godavari called a 'perennial river'?",
+    options: [
+      "It dries up every summer",
+      "It flows only in the rainy season",
+      "It flows all year round",
+      "It flows backwards into mountains"
+    ],
+    answer: 2,
+    explanation: "A perennial river flows all year round. Seasonal rivers flow only when they receive water in the rainy season (Page 23)."
+  },
+  {
+    question: "Where does Godavari's freshwater meet the salty sea to form a delta?",
+    options: [
+      "Pench National Park",
+      "Coringa Mangrove Forests",
+      "Kawal Tiger Reserve",
+      "Polavaram Dam"
+    ],
+    answer: 1,
+    explanation: "When Godavari reaches the sea, it spreads into many small streams forming a delta at the Coringa Mangrove Forests (Page 24)."
+  },
+  {
+    question: "In Activity 3, what happens when you stir sugar and cooking oil in separate glasses of water?",
+    options: [
+      "Both dissolve completely",
+      "Neither dissolves in water",
+      "Sugar dissolves; cooking oil does not",
+      "Oil dissolves; sugar floats on top"
+    ],
+    answer: 2,
+    explanation: "Sugar dissolves in water (appearing clear), while cooking oil does not dissolve. Harmful chemicals and soaps can also hide in clear-looking water (Pages 29–30)."
+  },
+  {
+    question: "What causes a 'green blanket' to cover a river's surface and choke fish?",
+    options: [
+      "Swimming turtles",
+      "Fertilisers washed into the river making plants overgrow",
+      "Too many wooden boats",
+      "Cold mountain wind"
+    ],
+    answer: 1,
+    explanation: "Fertilisers used for crops can wash into rivers and make plants grow very fast, covering the surface like a 'green blanket' that makes it hard for fish to breathe (Page 30)."
+  },
+  {
+    question: "How do trees help prevent flooding during heavy rains?",
+    options: [
+      "They make rainwater run off faster",
+      "They block the sun completely",
+      "They slow down rainwater and help soil soak it up",
+      "They turn rivers into salty seas"
+    ],
+    answer: 2,
+    explanation: "Trees slow down rainwater and help the soil soak up water. Without trees, water runs off faster and causes flooding (Page 32)."
+  }
+];

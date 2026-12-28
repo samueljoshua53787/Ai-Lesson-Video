@@ -26,7 +26,17 @@
   const videoFrame = document.getElementById("videoFrame");
   const posterPreview = document.getElementById("posterPreview");
   const lessonCanvas = document.getElementById("lessonCanvas");
+  const prevSceneBtn = document.getElementById("prevSceneBtn");
+  const nextSceneBtn = document.getElementById("nextSceneBtn");
   const playPauseBtn = document.getElementById("playPauseBtn");
+  const sceneStrip = document.getElementById("sceneStrip");
+  const quizBtn = document.getElementById("quizBtn");
+  const quizModal = document.getElementById("quizModal");
+  const quizCloseBtn = document.getElementById("quizCloseBtn");
+  const quizBody = document.getElementById("quizBody");
+  const quizNextBtn = document.getElementById("quizNextBtn");
+  const quizScorePill = document.getElementById("quizScorePill");
+  const quizProgressFill = document.getElementById("quizProgressFill");
   const iconPlay = playPauseBtn.querySelector(".icon-play");
   const iconPause = playPauseBtn.querySelector(".icon-pause");
   const timeDisplay = document.getElementById("timeDisplay");
@@ -90,8 +100,36 @@
       const pct = total > 0 ? (cur / total) * 100 : 0;
       seekBar.value = pct;
       seekBar.style.setProperty("--seek-progress", `${pct}%`);
+    },
+    onSceneChange(idx) {
+      updateActiveSceneChip(idx);
+    },
+    onComplete() {
+      videoStatusText.textContent = "Lesson complete! Try the Interactive Quiz 🧠";
+      quizBtn.classList.add("is-pulse");
     }
   });
+
+  function renderSceneStrip() {
+    sceneStrip.innerHTML = editableScenes
+      .map(
+        (sc, idx) =>
+          `<button type="button" class="scene-chip${idx === 0 ? " is-active" : ""}" data-scene-jump="${idx}">${idx + 1}. ${escapeHtml(sc.title)}</button>`
+      )
+      .join("");
+    sceneStrip.querySelectorAll(".scene-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        if (!isGenerated) return;
+        engine.jumpToScene(Number(chip.dataset.sceneJump));
+      });
+    });
+  }
+
+  function updateActiveSceneChip(idx) {
+    sceneStrip.querySelectorAll(".scene-chip").forEach((chip) => {
+      chip.classList.toggle("is-active", Number(chip.dataset.sceneJump) === idx);
+    });
+  }
 
   function updateTotalDurationPreview() {
     const total = editableScenes.reduce((sum, s) => sum + (Number(s.duration) || 10), 0);
@@ -122,6 +160,7 @@
 
     if (isGenerated) {
       engine.loadScenes(editableScenes);
+      renderSceneStrip();
       videoStatusText.textContent = `Updated to "${mode.label}" • Ready to play or export`;
     } else {
       updateTotalDurationPreview();
@@ -315,9 +354,12 @@
 
     posterPreview.hidden = true;
     lessonCanvas.hidden = false;
+    sceneStrip.hidden = false;
+    renderSceneStrip();
     engine.loadScenes(editableScenes);
 
     downloadBtn.disabled = false;
+    quizBtn.classList.add("is-pulse");
     const mode = NARRATIVE_MODES[activeModeId] || NARRATIVE_MODES.diary;
     videoStatusDot.classList.add("is-ready");
     videoStatusText.textContent = `Ready • "${mode.label}" (Watermark-free • Voiceover enabled)`;
@@ -356,6 +398,14 @@
     engine.togglePlay();
   }
 
+  prevSceneBtn.addEventListener("click", () => {
+    if (!isGenerated) return;
+    engine.prevScene();
+  });
+  nextSceneBtn.addEventListener("click", () => {
+    if (!isGenerated) return;
+    engine.nextScene();
+  });
   playPauseBtn.addEventListener("click", handlePlayClick);
   lessonCanvas.addEventListener("click", handlePlayClick);
   posterPreview.addEventListener("click", handlePlayClick);
@@ -425,6 +475,107 @@
   pipelineDoneBtn.addEventListener("click", closePipelineModal);
   pipelineModal.addEventListener("click", (e) => {
     if (e.target === pipelineModal) closePipelineModal();
+  });
+
+  /* ---------------- INTERACTIVE QUIZ MODAL ---------------- */
+  let quizIndex = 0;
+  let quizScore = 0;
+  let quizAnswered = false;
+
+  function renderQuizQuestion() {
+    const total = QUIZ_QUESTIONS.length;
+    quizScorePill.textContent = `Score: ${quizScore} / ${total}`;
+    quizProgressFill.style.width = `${(quizIndex / total) * 100}%`;
+    quizNextBtn.hidden = true;
+    quizAnswered = false;
+
+    if (quizIndex >= total) {
+      quizProgressFill.style.width = "100%";
+      const pct = Math.round((quizScore / total) * 100);
+      const trophy = pct >= 80 ? "🏆" : pct >= 50 ? "🌟" : "💪";
+      const title = pct >= 80 ? "River Champion!" : pct >= 50 ? "Curious Explorer!" : "Keep Exploring!";
+      quizBody.innerHTML = `
+        <div class="quiz-result-card">
+          <div class="quiz-trophy">${trophy}</div>
+          <div class="quiz-result-title">${title}</div>
+          <p class="quiz-result-sub">You scored <strong>${quizScore} out of ${total} (${pct}%)</strong> on NCERT Class 5 TWAU Chapter 2 — Journey of a River.</p>
+          <button type="button" class="btn-next quiz-retry-btn" id="quizRetryBtn">Play Quiz Again ↻</button>
+        </div>
+      `;
+      document.getElementById("quizRetryBtn").addEventListener("click", startQuiz);
+      return;
+    }
+
+    const q = QUIZ_QUESTIONS[quizIndex];
+    const letters = ["A", "B", "C", "D"];
+    quizBody.innerHTML = `
+      <div class="quiz-q-counter">Question ${quizIndex + 1} of ${total}</div>
+      <div class="quiz-question-text">${escapeHtml(q.question)}</div>
+      <div class="quiz-options">
+        ${q.options
+          .map(
+            (opt, i) => `
+              <button type="button" class="quiz-option" data-opt="${i}">
+                <span class="quiz-letter">${letters[i]}</span>
+                <span>${escapeHtml(opt)}</span>
+              </button>
+            `
+          )
+          .join("")}
+      </div>
+      <div class="quiz-feedback" id="quizFeedback" hidden></div>
+    `;
+
+    quizBody.querySelectorAll(".quiz-option").forEach((btn) => {
+      btn.addEventListener("click", () => handleQuizAnswer(Number(btn.dataset.opt)));
+    });
+  }
+
+  function handleQuizAnswer(chosen) {
+    if (quizAnswered) return;
+    quizAnswered = true;
+    const q = QUIZ_QUESTIONS[quizIndex];
+    const correct = chosen === q.answer;
+    if (correct) quizScore += 1;
+
+    quizBody.querySelectorAll(".quiz-option").forEach((btn) => {
+      const idx = Number(btn.dataset.opt);
+      btn.disabled = true;
+      if (idx === q.answer) btn.classList.add("is-correct");
+      else if (idx === chosen && !correct) btn.classList.add("is-wrong");
+    });
+
+    const fb = document.getElementById("quizFeedback");
+    fb.hidden = false;
+    fb.className = `quiz-feedback ${correct ? "is-good" : "is-bad"}`;
+    fb.innerHTML = `<strong>${correct ? "✓ Spot on!" : "✗ Good try!"}</strong> ${escapeHtml(q.explanation)}`;
+
+    quizScorePill.textContent = `Score: ${quizScore} / ${QUIZ_QUESTIONS.length}`;
+    quizNextBtn.textContent =
+      quizIndex + 1 < QUIZ_QUESTIONS.length ? "Next Question →" : "See Results 🏆";
+    quizNextBtn.hidden = false;
+  }
+
+  function startQuiz() {
+    quizBtn.classList.remove("is-pulse");
+    quizIndex = 0;
+    quizScore = 0;
+    quizModal.hidden = false;
+    renderQuizQuestion();
+  }
+
+  function closeQuiz() {
+    quizModal.hidden = true;
+  }
+
+  quizBtn.addEventListener("click", startQuiz);
+  quizCloseBtn.addEventListener("click", closeQuiz);
+  quizModal.addEventListener("click", (e) => {
+    if (e.target === quizModal) closeQuiz();
+  });
+  quizNextBtn.addEventListener("click", () => {
+    quizIndex += 1;
+    renderQuizQuestion();
   });
 
   // Initial UI sync

@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Dynamic Watermark-Free Lesson Video Engine
-   HTML5 Canvas 2D Cartoon Scenes + Web Speech API TTS + MediaRecorder Export
-   Zero pre-generated MP4s, zero watermarks, zero API keys required.
+   Dynamic Watermark-Free Lesson Video Engine v2
+   Enhanced 2D Cartoon Animations • Smooth Transitions • Clear Visual Teaching
+   Web Speech API Narration • Scene Navigation • MediaRecorder Export
    ========================================================================== */
 
 (function (global) {
@@ -10,17 +10,19 @@
   const WIDTH = 832;
   const HEIGHT = 468;
 
-  // Color palette matching Curiosense brand
   const C = {
     navy: "#0A2472",
+    navySoft: "#16358E",
     pink: "#E0046A",
     pinkLight: "#FDE3F0",
-    skyTop: "#7ED2FA",
-    skyBottom: "#DDF5FF",
+    gold: "#FFD166",
+    green: "#17B26A",
+    skyTop: "#5BC0F8",
+    skyBottom: "#DCF6FF",
     water: "#1FA6E0",
     waterDeep: "#0E6CA8",
-    grass: "#5FC254",
-    grassDark: "#3F9A38",
+    grass: "#59C351",
+    grassDark: "#389134",
     sun: "#FFD43B",
     white: "#FFFFFF"
   };
@@ -52,327 +54,467 @@
     return lines;
   }
 
-  function drawSky(ctx, top, bottom, t) {
+  function drawBird(ctx, x, y, wingPhase, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = "#2A3B6E";
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    const flap = Math.sin(wingPhase) * 6;
+    ctx.beginPath();
+    ctx.moveTo(-12, flap);
+    ctx.quadraticCurveTo(-5, -6, 0, 0);
+    ctx.quadraticCurveTo(5, -6, 12, flap);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCloud(ctx, cx, cy, s) {
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 22 * s, cy - 10 * s, 27 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 50 * s, cy - 2 * s, 21 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 25 * s, cy + 8 * s, 20 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSky(ctx, top, bottom, t, showSun = true) {
     const grad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
     grad.addColorStop(0, top || C.skyTop);
-    grad.addColorStop(0.62, bottom || C.skyBottom);
-    grad.addColorStop(1, "#C9F0CE");
+    grad.addColorStop(0.58, bottom || C.skyBottom);
+    grad.addColorStop(1, "#C4F0CE");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    // Sun with gentle glow
-    const sunX = 118;
-    const sunY = 82;
-    const pulse = 1 + Math.sin(t * 2) * 0.04;
-    ctx.save();
-    ctx.fillStyle = "rgba(255, 224, 102, 0.28)";
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 52 * pulse, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = C.sun;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 30, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Drifting clouds
-    const drawCloud = (cx, cy, s) => {
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
+    if (showSun) {
+      const sunX = 112;
+      const sunY = 82;
+      const pulse = 1 + Math.sin(t * 2.4) * 0.05;
+      ctx.fillStyle = "rgba(255, 224, 102, 0.24)";
       ctx.beginPath();
-      ctx.arc(cx, cy, 22 * s, 0, Math.PI * 2);
-      ctx.arc(cx + 22 * s, cy - 8 * s, 26 * s, 0, Math.PI * 2);
-      ctx.arc(cx + 48 * s, cy, 20 * s, 0, Math.PI * 2);
+      ctx.arc(sunX, sunY, 58 * pulse, 0, Math.PI * 2);
       ctx.fill();
-    };
-    drawCloud(((240 + t * 14) % (WIDTH + 140)) - 70, 68, 0.9);
-    drawCloud(((560 + t * 9) % (WIDTH + 140)) - 70, 96, 0.72);
-    drawCloud(((720 + t * 11) % (WIDTH + 140)) - 70, 56, 0.65);
-  }
-
-  function drawMountains(ctx, t) {
-    drawSky(ctx, "#6CC8F5", "#DCF6FF", t);
-
-    // Distant mountains
-    ctx.fillStyle = "#5F8DB8";
-    ctx.beginPath();
-    ctx.moveTo(0, 320);
-    ctx.lineTo(130, 140);
-    ctx.lineTo(270, 290);
-    ctx.lineTo(420, 118);
-    ctx.lineTo(600, 285);
-    ctx.lineTo(740, 152);
-    ctx.lineTo(WIDTH, 280);
-    ctx.lineTo(WIDTH, HEIGHT);
-    ctx.lineTo(0, HEIGHT);
-    ctx.closePath();
-    ctx.fill();
-
-    // Snow/mist caps
-    ctx.fillStyle = "rgba(255,255,255,0.75)";
-    ctx.beginPath();
-    ctx.moveTo(420, 118);
-    ctx.lineTo(378, 168);
-    ctx.lineTo(405, 160);
-    ctx.lineTo(425, 174);
-    ctx.lineTo(448, 160);
-    ctx.lineTo(468, 170);
-    ctx.closePath();
-    ctx.fill();
-
-    // Green foothills
-    ctx.fillStyle = C.grass;
-    ctx.beginPath();
-    ctx.moveTo(0, 285);
-    ctx.quadraticCurveTo(210, 235, 420, 290);
-    ctx.quadraticCurveTo(640, 240, WIDTH, 290);
-    ctx.lineTo(WIDTH, HEIGHT);
-    ctx.lineTo(0, HEIGHT);
-    ctx.closePath();
-    ctx.fill();
-
-    // Winding starting stream
-    ctx.strokeStyle = C.water;
-    ctx.lineWidth = 42;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(422, 175);
-    ctx.bezierCurveTo(380, 250, 495, 290, 410, 365);
-    ctx.bezierCurveTo(350, 415, 240, 430, 150, HEIGHT);
-    ctx.stroke();
-
-    // Animated stream sparkles
-    ctx.strokeStyle = "rgba(255,255,255,0.75)";
-    ctx.lineWidth = 4;
-    ctx.setLineDash([12, 18]);
-    ctx.lineDashOffset = -t * 48;
-    ctx.beginPath();
-    ctx.moveTo(422, 180);
-    ctx.bezierCurveTo(380, 250, 495, 290, 410, 365);
-    ctx.bezierCurveTo(350, 415, 240, 430, 150, HEIGHT);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Signpost badge
-    roundRect(ctx, 560, 182, 230, 68, 14);
-    ctx.fillStyle = "#F5D9A6";
-    ctx.fill();
-    ctx.strokeStyle = "#8C5A2B";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.fillStyle = C.navy;
-    ctx.font = "700 15px Poppins, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("Brahmagiri Hills", 675, 210);
-    ctx.fillStyle = C.pink;
-    ctx.font = "600 13px Poppins, sans-serif";
-    ctx.fillText("Trimbakeshwar, Maharashtra", 675, 232);
-    ctx.textAlign = "left";
-  }
-
-  function drawMap(ctx, t) {
-    drawSky(ctx, "#8CD7FF", "#E8F9FF", t);
-
-    // Stylized land mass
-    ctx.fillStyle = "#D4EEB8";
-    ctx.strokeStyle = "#7BA85D";
-    ctx.lineWidth = 3;
-    roundRect(ctx, 32, 70, 565, 310, 40);
-    ctx.fill();
-    ctx.stroke();
-
-    // Bay of Bengal sea on right
-    ctx.fillStyle = "#2BA6E8";
-    ctx.beginPath();
-    ctx.moveTo(575, 70);
-    ctx.quadraticCurveTo(615, 220, 555, 380);
-    ctx.lineTo(WIDTH, 380);
-    ctx.lineTo(WIDTH, 70);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = C.white;
-    ctx.font = "700 16px Poppins, sans-serif";
-    ctx.fillText("Bay of Bengal", 638, 232);
-
-    // Godavari main route
-    ctx.strokeStyle = C.waterDeep;
-    ctx.lineWidth = 18;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(86, 155);
-    ctx.bezierCurveTo(210, 145, 285, 200, 390, 220);
-    ctx.bezierCurveTo(475, 236, 520, 265, 610, 285);
-    ctx.stroke();
-
-    // Tributaries: Manjira, Indravati, Sabari
-    ctx.strokeStyle = "#48C4F5";
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(165, 275);
-    ctx.quadraticCurveTo(235, 255, 275, 195);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(390, 118);
-    ctx.quadraticCurveTo(420, 175, 430, 228);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(495, 128);
-    ctx.quadraticCurveTo(500, 200, 515, 255);
-    ctx.stroke();
-
-    // Moving water pulse dot
-    const p = (t * 0.22) % 1;
-    const dotX = 86 + (610 - 86) * p;
-    const dotY = 155 + Math.sin(p * Math.PI) * 75 + p * 70;
-    ctx.fillStyle = C.pink;
-    ctx.beginPath();
-    ctx.arc(dotX, dotY, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = C.white;
-    ctx.beginPath();
-    ctx.arc(dotX, dotY, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // State pills
-    const states = [
-      ["Maharashtra", 76, 122],
-      ["Telangana", 155, 315],
-      ["Chhattisgarh", 322, 100],
-      ["Odisha", 472, 106],
-      ["Andhra Pradesh", 365, 326]
-    ];
-    states.forEach(([label, sx, sy]) => {
-      ctx.font = "600 12.5px Poppins, sans-serif";
-      const tw = ctx.measureText(label).width;
-      roundRect(ctx, sx, sy, tw + 20, 26, 13);
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.fillStyle = "rgba(255, 224, 102, 0.42)";
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 42 * pulse, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = C.navy;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.fillStyle = C.navy;
-      ctx.fillText(label, sx + 10, sy + 17);
-    });
+      ctx.fillStyle = C.sun;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 29, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    // Tributary labels
-    ctx.fillStyle = C.navy;
-    ctx.font = "700 11.5px Poppins, sans-serif";
-    ctx.fillText("Manjira", 172, 244);
-    ctx.fillText("Indravati", 350, 168);
-    ctx.fillText("Sabari", 506, 194);
+    drawCloud(ctx, ((220 + t * 18) % (WIDTH + 160)) - 80, 68, 0.88);
+    drawCloud(ctx, ((560 + t * 11) % (WIDTH + 160)) - 80, 96, 0.7);
+    drawCloud(ctx, ((740 + t * 14) % (WIDTH + 160)) - 80, 58, 0.62);
+
+    // Gentle flying birds
+    drawBird(ctx, ((340 + t * 42) % (WIDTH + 80)) - 40, 118 + Math.sin(t * 2) * 8, t * 7, 0.9);
+    drawBird(ctx, ((375 + t * 42) % (WIDTH + 80)) - 40, 104 + Math.sin(t * 2 + 1) * 8, t * 7 + 1, 0.72);
   }
 
-  function drawTree(ctx, x, y, scale) {
+  function drawTree(ctx, x, y, scale, sway = 0) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
     ctx.fillStyle = "#7D4E2D";
-    ctx.fillRect(-8, 0, 16, 48);
-    ctx.fillStyle = "#2F8F3D";
+    roundRect(ctx, -8, -4, 16, 50, 4);
+    ctx.fill();
+    ctx.translate(sway, 0);
+    ctx.fillStyle = "#247D36";
     ctx.beginPath();
-    ctx.arc(0, -14, 30, 0, Math.PI * 2);
-    ctx.arc(-20, 2, 22, 0, Math.PI * 2);
-    ctx.arc(20, 2, 22, 0, Math.PI * 2);
+    ctx.arc(0, -14, 31, 0, Math.PI * 2);
+    ctx.arc(-22, 2, 23, 0, Math.PI * 2);
+    ctx.arc(22, 2, 23, 0, Math.PI * 2);
+    ctx.fill();
+    // Highlight puff
+    ctx.fillStyle = "#48B852";
+    ctx.beginPath();
+    ctx.arc(-7, -22, 18, 0, Math.PI * 2);
+    ctx.arc(13, -12, 13, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  function drawWildlife(ctx, t) {
-    drawSky(ctx, "#78CEF7", "#D9F7FF", t);
+  function drawPill(ctx, text, x, y, bg, fg, fontSize = 13.5, align = "left") {
+    ctx.save();
+    ctx.font = `700 ${fontSize}px Poppins, sans-serif`;
+    const w = ctx.measureText(text).width + 26;
+    const drawX = align === "center" ? x - w / 2 : x;
+    roundRect(ctx, drawX, y, w, fontSize + 18, (fontSize + 18) / 2);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.fillStyle = fg;
+    ctx.textAlign = "center";
+    ctx.fillText(text, drawX + w / 2, y + fontSize + 4);
+    ctx.restore();
+  }
 
-    // Forest ground
-    ctx.fillStyle = C.grass;
-    ctx.fillRect(0, 220, WIDTH, 160);
-    drawTree(ctx, 90, 200, 1.15);
-    drawTree(ctx, 190, 190, 0.95);
-    drawTree(ctx, 640, 195, 1.1);
-    drawTree(ctx, 745, 205, 0.9);
-
-    // Perennial river band
-    ctx.fillStyle = C.water;
-    ctx.fillRect(0, 285, WIDTH, 183);
-
-    // Water shimmer
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
-    for (let i = 0; i < 6; i++) {
-      const rx = ((i * 160 + t * 55) % (WIDTH + 100)) - 50;
-      roundRect(ctx, rx, 315 + (i % 2) * 28, 65, 6, 3);
+  function drawLotus(ctx, x, y, s = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = "#2E9E4B";
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 22, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#FF6BA9";
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.ellipse(i * 5, -1, 5.5, 11, i * 0.25, 0, Math.PI * 2);
       ctx.fill();
     }
-
-    // Swimming fish / dolphin silhouette
-    const fx = ((t * 72) % (WIDTH + 120)) - 60;
-    const fy = 340 + Math.sin(t * 3) * 8;
-    ctx.fillStyle = "#2E4A8E";
+    ctx.fillStyle = "#FFD43B";
     ctx.beginPath();
-    ctx.ellipse(fx, fy, 36, 13, -0.08, 0, Math.PI * 2);
+    ctx.arc(0, -1, 4, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  /* ==================== SCENE DRAWERS ==================== */
+
+  function drawMountains(ctx, t) {
+    drawSky(ctx, "#53BCF7", "#DDF6FF", t);
+
+    // Back mountain layer
+    ctx.fillStyle = "#5682B2";
     ctx.beginPath();
-    ctx.moveTo(fx - 30, fy);
-    ctx.lineTo(fx - 52, fy - 12);
-    ctx.lineTo(fx - 48, fy + 12);
+    ctx.moveTo(0, 320);
+    ctx.lineTo(130, 125);
+    ctx.lineTo(270, 275);
+    ctx.lineTo(425, 96);
+    ctx.lineTo(595, 270);
+    ctx.lineTo(750, 132);
+    ctx.lineTo(WIDTH, 265);
+    ctx.lineTo(WIDTH, HEIGHT);
+    ctx.lineTo(0, HEIGHT);
     ctx.closePath();
     ctx.fill();
 
-    // Sound ripple rings (Ganges dolphin factoid)
-    for (let r = 0; r < 2; r++) {
-      const rad = 18 + ((t * 36 + r * 26) % 52);
-      ctx.strokeStyle = `rgba(255,255,255,${1 - rad / 70})`;
-      ctx.lineWidth = 2.5;
+    // Mountain shadow facets
+    ctx.fillStyle = "#3E6996";
+    ctx.beginPath();
+    ctx.moveTo(425, 96);
+    ctx.lineTo(595, 270);
+    ctx.lineTo(455, 275);
+    ctx.closePath();
+    ctx.fill();
+
+    // Snow/mist caps
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.beginPath();
+    ctx.moveTo(425, 96);
+    ctx.lineTo(380, 152);
+    ctx.lineTo(405, 144);
+    ctx.lineTo(425, 160);
+    ctx.lineTo(448, 144);
+    ctx.lineTo(472, 152);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rolling meadows
+    const meadow = ctx.createLinearGradient(0, 250, 0, HEIGHT);
+    meadow.addColorStop(0, "#6FD45E");
+    meadow.addColorStop(1, "#3F9E3A");
+    ctx.fillStyle = meadow;
+    ctx.beginPath();
+    ctx.moveTo(0, 278);
+    ctx.quadraticCurveTo(210, 225, 425, 278);
+    ctx.quadraticCurveTo(645, 228, WIDTH, 280);
+    ctx.lineTo(WIDTH, HEIGHT);
+    ctx.lineTo(0, HEIGHT);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cascading stream + waterfall
+    const riverGrad = ctx.createLinearGradient(420, 160, 180, HEIGHT);
+    riverGrad.addColorStop(0, "#7FE3FF");
+    riverGrad.addColorStop(0.45, "#23A9E3");
+    riverGrad.addColorStop(1, "#0D70B2");
+    ctx.strokeStyle = riverGrad;
+    ctx.lineWidth = 46;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(422, 162);
+    ctx.bezierCurveTo(368, 232, 500, 272, 412, 345);
+    ctx.bezierCurveTo(348, 398, 240, 425, 145, HEIGHT);
+    ctx.stroke();
+
+    // Animated white water flow dashes
+    ctx.strokeStyle = "rgba(255,255,255,0.82)";
+    ctx.lineWidth = 4.5;
+    ctx.setLineDash([14, 20]);
+    ctx.lineDashOffset = -t * 62;
+    ctx.beginPath();
+    ctx.moveTo(422, 165);
+    ctx.bezierCurveTo(368, 232, 500, 272, 412, 345);
+    ctx.bezierCurveTo(348, 398, 240, 425, 145, HEIGHT);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Mist bubbles at stream base
+    for (let i = 0; i < 4; i++) {
+      const mr = 6 + ((t * 14 + i * 5) % 10);
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
       ctx.beginPath();
-      ctx.arc(fx + 38, fy, rad, -0.7, 0.7);
+      ctx.arc(395 + i * 16, 265 + Math.sin(t * 3 + i) * 4, mr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    drawTree(ctx, 84, 275, 0.9, Math.sin(t * 1.8) * 1.5);
+    drawTree(ctx, 168, 268, 0.72, Math.sin(t * 2.1 + 1) * 1.2);
+    drawTree(ctx, 745, 276, 0.85, Math.sin(t * 1.7 + 2) * 1.5);
+
+    // Rustic wooden signboard
+    ctx.fillStyle = "#7D4E2D";
+    ctx.fillRect(666, 242, 16, 54);
+    roundRect(ctx, 550, 174, 246, 74, 14);
+    ctx.fillStyle = "#F7DCAB";
+    ctx.fill();
+    ctx.strokeStyle = "#8C5A2B";
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.fillStyle = C.navy;
+    ctx.font = "700 17px Poppins, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Brahmagiri Hills", 673, 204);
+    ctx.fillStyle = C.pink;
+    ctx.font = "600 13.5px Poppins, sans-serif";
+    ctx.fillText("Trimbakeshwar, Maharashtra", 673, 228);
+    ctx.textAlign = "left";
+
+    // Floating start marker
+    drawPill(ctx, "1. Starting Point", 280, 152 + Math.sin(t * 2.5) * 4, C.navy, C.white, 13);
+  }
+
+  function drawMap(ctx, t) {
+    drawSky(ctx, "#7ED2FF", "#EBF9FF", t, false);
+
+    // Stylized green landmass
+    ctx.fillStyle = "#C9EBA8";
+    ctx.strokeStyle = "#6B9F4D";
+    ctx.lineWidth = 3.5;
+    roundRect(ctx, 28, 66, 565, 298, 42);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bay of Bengal sea with animated wave lines
+    const sea = ctx.createLinearGradient(560, 0, WIDTH, 0);
+    sea.addColorStop(0, "#23A9E3");
+    sea.addColorStop(1, "#0E6CA8");
+    ctx.fillStyle = sea;
+    ctx.beginPath();
+    ctx.moveTo(575, 66);
+    ctx.quadraticCurveTo(615, 215, 552, 364);
+    ctx.lineTo(WIDTH, 364);
+    ctx.lineTo(WIDTH, 66);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255,255,255,0.3)";
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 4; i++) {
+      const wx = 625 + Math.sin(t * 2 + i) * 12;
+      const wy = 135 + i * 56;
+      ctx.beginPath();
+      ctx.arc(wx, wy, 14, Math.PI, 0);
       ctx.stroke();
     }
 
-    // Floating fact cards
-    const badges = [
-      ["🐯 Tiger & Barking Deer", 270, 148],
-      ["🦎 Golden Gecko", 270, 194],
-      ["🌳 Red Sandalwood Trees", 270, 240]
-    ];
-    badges.forEach(([txt, bx, by]) => {
-      roundRect(ctx, bx, by, 275, 36, 18);
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.fillStyle = C.white;
+    ctx.font = "800 17px Poppins, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Bay of", 698, 206);
+    ctx.fillText("Bengal", 698, 228);
+    ctx.textAlign = "left";
+
+    // Godavari main route (progressive glow)
+    ctx.strokeStyle = "rgba(14,108,168,0.28)";
+    ctx.lineWidth = 26;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(86, 152);
+    ctx.bezierCurveTo(210, 142, 285, 198, 390, 216);
+    ctx.bezierCurveTo(475, 232, 520, 260, 610, 276);
+    ctx.stroke();
+
+    ctx.strokeStyle = C.waterDeep;
+    ctx.lineWidth = 15;
+    ctx.beginPath();
+    ctx.moveTo(86, 152);
+    ctx.bezierCurveTo(210, 142, 285, 198, 390, 216);
+    ctx.bezierCurveTo(475, 232, 520, 260, 610, 276);
+    ctx.stroke();
+
+    // Animated white dashes showing flow direction
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = 3.5;
+    ctx.setLineDash([10, 16]);
+    ctx.lineDashOffset = -t * 50;
+    ctx.beginPath();
+    ctx.moveTo(86, 152);
+    ctx.bezierCurveTo(210, 142, 285, 198, 390, 216);
+    ctx.bezierCurveTo(475, 232, 520, 260, 610, 276);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Tributaries
+    ctx.strokeStyle = "#3DC4F6";
+    ctx.lineWidth = 7.5;
+    ctx.beginPath();
+    ctx.moveTo(162, 272);
+    ctx.quadraticCurveTo(232, 250, 275, 192);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(390, 114);
+    ctx.quadraticCurveTo(420, 170, 430, 224);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(495, 122);
+    ctx.quadraticCurveTo(500, 195, 515, 248);
+    ctx.stroke();
+
+    // Traveling glowing water droplet along path
+    const p = (t * 0.25) % 1;
+    const dotX = 86 + (610 - 86) * p;
+    const dotY = 152 + Math.sin(p * Math.PI) * 68 + p * 66;
+    ctx.fillStyle = "rgba(224,4,106,0.28)";
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, 18 + Math.sin(t * 6) * 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = C.pink;
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = C.white;
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // State labels
+    drawPill(ctx, "Maharashtra", 74, 114, C.white, C.navy, 12);
+    drawPill(ctx, "Telangana", 142, 304, C.white, C.navy, 12);
+    drawPill(ctx, "Chhattisgarh", 295, 92, C.white, C.navy, 12);
+    drawPill(ctx, "Odisha", 464, 96, C.white, C.navy, 12);
+    drawPill(ctx, "Andhra Pradesh", 342, 312, C.white, C.navy, 12);
+
+    // Tributary callouts
+    ctx.fillStyle = C.navy;
+    ctx.font = "700 12px Poppins, sans-serif";
+    ctx.fillText("Manjira ↗", 150, 240);
+    ctx.fillText("Indravati ↓", 340, 165);
+    ctx.fillText("Sabari ↓", 502, 186);
+
+    // Distance badge
+    drawPill(ctx, "📏 1,465 km • 2nd Longest in India", 698, 294, C.navy, C.gold, 12.5, "center");
+  }
+
+  function drawWildlife(ctx, t) {
+    drawSky(ctx, "#66CCF8", "#DAF8FF", t);
+
+    // Lush riverbank
+    ctx.fillStyle = C.grass;
+    ctx.fillRect(0, 212, WIDTH, 90);
+    ctx.fillStyle = C.grassDark;
+    ctx.fillRect(0, 272, WIDTH, 14);
+
+    drawTree(ctx, 88, 198, 1.15, Math.sin(t * 1.6) * 2);
+    drawTree(ctx, 188, 188, 0.92, Math.sin(t * 1.9 + 1) * 1.5);
+    drawTree(ctx, 648, 192, 1.08, Math.sin(t * 1.5 + 2) * 2);
+    drawTree(ctx, 750, 202, 0.9, Math.sin(t * 2 + 0.5) * 1.5);
+
+    // River water gradient
+    const rg = ctx.createLinearGradient(0, 282, 0, HEIGHT);
+    rg.addColorStop(0, "#24ADE6");
+    rg.addColorStop(1, "#0B5E98");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 282, WIDTH, HEIGHT - 282);
+
+    // Floating lotuses
+    drawLotus(ctx, 120 + Math.sin(t * 1.4) * 8, 304, 0.9);
+    drawLotus(ctx, 705 + Math.cos(t * 1.3) * 8, 312, 1.0);
+
+    // Shimmer lines
+    ctx.fillStyle = "rgba(255,255,255,0.38)";
+    for (let i = 0; i < 6; i++) {
+      const rx = ((i * 155 + t * 62) % (WIDTH + 100)) - 50;
+      roundRect(ctx, rx, 326 + (i % 2) * 26, 62, 5, 2.5);
       ctx.fill();
-      ctx.strokeStyle = C.navy;
-      ctx.lineWidth = 1.8;
+    }
+
+    // Swimming Ganges river dolphin with sound wave rings
+    const fx = ((t * 82) % (WIDTH + 140)) - 70;
+    const fy = 336 + Math.sin(t * 3.4) * 8;
+    ctx.fillStyle = "#2A4E99";
+    ctx.beginPath();
+    ctx.ellipse(fx, fy, 40, 14, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(fx - 34, fy);
+    ctx.lineTo(fx - 56, fy - 14);
+    ctx.lineTo(fx - 52, fy + 14);
+    ctx.closePath();
+    ctx.fill();
+    // Long beak
+    ctx.strokeStyle = "#2A4E99";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(fx + 32, fy + 2);
+    ctx.lineTo(fx + 52, fy + 4);
+    ctx.stroke();
+
+    // Echolocation arcs
+    for (let r = 0; r < 2; r++) {
+      const rad = 18 + ((t * 40 + r * 24) % 50);
+      ctx.strokeStyle = `rgba(255,255,255,${Math.max(0, 1 - rad / 68)})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(fx + 54, fy + 2, rad, -0.7, 0.7);
       ctx.stroke();
-      ctx.fillStyle = C.navy;
-      ctx.font = "600 14.5px Poppins, sans-serif";
-      ctx.fillText(txt, bx + 16, by + 23);
-    });
+    }
+
+    // Crisp fact badges
+    drawPill(ctx, "🐯 Tiger & Barking Deer", 416, 118, C.white, C.navy, 14, "center");
+    drawPill(ctx, "🦎 Indian Golden Gecko", 416, 166, C.white, C.navy, 14, "center");
+    drawPill(ctx, "🌳 Red Sandalwood • Perennial River", 416, 214, C.navy, C.gold, 13.5, "center");
   }
 
   function drawDelta(ctx, t) {
-    drawSky(ctx, "#86D4F8", "#E6F8FF", t);
+    drawSky(ctx, "#77D0F8", "#E6F8FF", t);
 
-    // Sandy delta & sea
-    ctx.fillStyle = "#5BC0E8";
+    const sea = ctx.createLinearGradient(0, 190, 0, HEIGHT);
+    sea.addColorStop(0, "#4DC0EC");
+    sea.addColorStop(1, "#0F74B5");
+    ctx.fillStyle = sea;
     ctx.fillRect(0, 190, WIDTH, 278);
 
     // Mangrove islands
     ctx.fillStyle = "#48B557";
     ctx.beginPath();
-    ctx.ellipse(180, 275, 130, 38, 0, 0, Math.PI * 2);
-    ctx.ellipse(540, 255, 150, 42, 0, 0, Math.PI * 2);
-    ctx.ellipse(390, 330, 120, 30, 0, 0, Math.PI * 2);
+    ctx.ellipse(175, 274, 138, 38, 0, 0, Math.PI * 2);
+    ctx.ellipse(550, 256, 155, 42, 0, 0, Math.PI * 2);
+    ctx.ellipse(390, 332, 128, 30, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    drawTree(ctx, 130, 215, 0.8);
-    drawTree(ctx, 215, 220, 0.72);
-    drawTree(ctx, 515, 195, 0.9);
-    drawTree(ctx, 600, 205, 0.75);
+    drawTree(ctx, 125, 215, 0.8, Math.sin(t * 1.8) * 1.5);
+    drawTree(ctx, 218, 220, 0.72, Math.sin(t * 1.6 + 1) * 1.5);
+    drawTree(ctx, 515, 195, 0.9, Math.sin(t * 1.9 + 2) * 1.5);
+    drawTree(ctx, 608, 205, 0.75, Math.sin(t * 1.7 + 1) * 1.5);
 
-    // Branching river channels
-    ctx.strokeStyle = "#199AD6";
+    // Animated branching channels
+    ctx.strokeStyle = "#1289C8";
     ctx.lineWidth = 24;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(0, 235);
-    ctx.quadraticCurveTo(220, 250, 410, 285);
+    ctx.moveTo(0, 232);
+    ctx.quadraticCurveTo(220, 248, 412, 284);
     ctx.stroke();
+
     ctx.lineWidth = 12;
     ctx.beginPath();
     ctx.moveTo(310, 265);
@@ -381,116 +523,159 @@
     ctx.quadraticCurveTo(510, 315, 760, 335);
     ctx.stroke();
 
-    // Animated label
-    roundRect(ctx, 250, 118, 332, 52, 16);
-    ctx.fillStyle = "rgba(10,36,114,0.9)";
-    ctx.fill();
-    ctx.fillStyle = C.white;
-    ctx.font = "700 18px Poppins, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("Freshwater + Salty Sea = Delta", 416, 150);
-    ctx.textAlign = "left";
+    // Water flow dashes
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 16]);
+    ctx.lineDashOffset = -t * 44;
+    ctx.beginPath();
+    ctx.moveTo(0, 232);
+    ctx.quadraticCurveTo(220, 248, 412, 284);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Pink bobbing flamingos
+    const drawFlamingo = (fx, fy) => {
+      ctx.save();
+      ctx.translate(fx, fy + Math.sin(t * 2.5) * 3);
+      ctx.strokeStyle = "#FF6BA9";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 24);
+      ctx.moveTo(6, 0);
+      ctx.lineTo(10, 24);
+      ctx.stroke();
+      ctx.fillStyle = "#FF6BA9";
+      ctx.beginPath();
+      ctx.ellipse(2, -4, 14, 9, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(16, -24, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#FF6BA9";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(10, -8);
+      ctx.quadraticCurveTo(18, -14, 15, -24);
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawFlamingo(170, 260);
+    drawFlamingo(258, 266);
+
+    drawPill(ctx, "Freshwater + Salty Sea = Delta", 416, 114, C.navy, C.white, 17, "center");
+    drawPill(ctx, "🦩 Coringa Mangrove Forests", 416, 158, C.pink, C.white, 13.5, "center");
   }
 
   function drawLives(ctx, t) {
-    drawSky(ctx, "#7FD2FA", "#E0F7FF", t);
+    drawSky(ctx, "#72CDF9", "#E0F7FF", t);
 
-    // Green fields
-    ctx.fillStyle = "#76C957";
-    ctx.fillRect(0, 210, WIDTH, 155);
+    ctx.fillStyle = "#70C955";
+    ctx.fillRect(0, 206, WIDTH, 108);
 
-    // Farm rows
-    ctx.strokeStyle = "#4B9E35";
-    ctx.lineWidth = 6;
+    // Irrigated farm rows
+    ctx.strokeStyle = "#489E32";
+    ctx.lineWidth = 7;
     for (let i = 0; i < 6; i++) {
       ctx.beginPath();
-      ctx.moveTo(45 + i * 42, 230);
-      ctx.lineTo(15 + i * 42, 340);
+      ctx.moveTo(45 + i * 44, 224);
+      ctx.lineTo(12 + i * 44, 306);
       ctx.stroke();
     }
 
-    // Little house
-    ctx.fillStyle = "#FFF4E0";
-    ctx.fillRect(360, 195, 115, 72);
+    // House with soft roof
+    ctx.fillStyle = "#FFF5E4";
+    roundRect(ctx, 352, 186, 122, 82, 6);
+    ctx.fill();
+    ctx.strokeStyle = "#D4C2A6";
+    ctx.lineWidth = 2;
+    ctx.stroke();
     ctx.fillStyle = C.pink;
     ctx.beginPath();
-    ctx.moveTo(345, 198);
-    ctx.lineTo(418, 148);
-    ctx.lineTo(490, 198);
+    ctx.moveTo(338, 190);
+    ctx.lineTo(413, 138);
+    ctx.lineTo(488, 190);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = C.navy;
-    ctx.fillRect(404, 224, 28, 43);
+    ctx.fillRect(399, 222, 28, 46);
+    ctx.fillStyle = "#98DCF9";
+    ctx.fillRect(366, 208, 22, 20);
+    ctx.fillRect(438, 208, 22, 20);
 
-    // River channel with boat
-    ctx.fillStyle = C.water;
-    ctx.fillRect(0, 305, WIDTH, 163);
-    const bx = 540 + Math.sin(t * 1.4) * 55;
+    // River + bobbing ecotourism boat
+    const rg = ctx.createLinearGradient(0, 298, 0, HEIGHT);
+    rg.addColorStop(0, "#24ADE6");
+    rg.addColorStop(1, "#0C64A0");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 298, WIDTH, HEIGHT - 298);
+
+    const bx = 540 + Math.sin(t * 1.4) * 58;
+    const by = 310 + Math.sin(t * 3.5) * 4;
     ctx.fillStyle = "#F5A623";
     ctx.beginPath();
-    ctx.moveTo(bx, 315);
-    ctx.lineTo(bx + 90, 315);
-    ctx.lineTo(bx + 72, 342);
-    ctx.lineTo(bx + 18, 342);
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + 98, by);
+    ctx.lineTo(bx + 78, by + 28);
+    ctx.lineTo(bx + 20, by + 28);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = C.navy;
-    ctx.font = "700 13px Poppins, sans-serif";
-    ctx.fillText("Ecotourism", bx + 8, 305);
+    // Sail / flag
+    ctx.fillStyle = C.white;
+    ctx.beginPath();
+    ctx.moveTo(bx + 49, by);
+    ctx.lineTo(bx + 49, by - 32);
+    ctx.lineTo(bx + 76, by - 12);
+    ctx.closePath();
+    ctx.fill();
 
-    // Pill tags
-    roundRect(ctx, 560, 110, 228, 34, 17);
-    ctx.fillStyle = C.white;
-    ctx.fill();
-    ctx.fillStyle = C.navy;
-    ctx.font = "600 13.5px Poppins, sans-serif";
-    ctx.fillText("🚰 Pipes & Canals to Homes", 576, 132);
-    roundRect(ctx, 560, 156, 228, 34, 17);
-    ctx.fillStyle = C.white;
-    ctx.fill();
-    ctx.fillStyle = C.navy;
-    ctx.fillText("🌾 Crops & Livelihoods", 576, 178);
+    drawPill(ctx, "🚰 Pipes & Canals to Homes", 548, 108, C.white, C.navy, 13.5);
+    drawPill(ctx, "🌾 Crops & Livelihoods", 548, 152, C.white, C.navy, 13.5);
+    drawPill(ctx, "🛶 Ecotourism & Boating", 548, 196, C.navy, C.gold, 13.5);
   }
 
   function drawDams(ctx, t) {
-    drawSky(ctx, "#7DCFF8", "#DCF5FF", t);
+    drawSky(ctx, "#77CBF6", "#DCF5FF", t);
 
-    // Mountains behind reservoir
     ctx.fillStyle = "#5B87B0";
     ctx.beginPath();
     ctx.moveTo(0, 240);
-    ctx.lineTo(140, 115);
-    ctx.lineTo(290, 230);
-    ctx.lineTo(440, 140);
-    ctx.lineTo(590, 240);
+    ctx.lineTo(145, 110);
+    ctx.lineTo(295, 226);
+    ctx.lineTo(440, 138);
+    ctx.lineTo(605, 240);
     ctx.lineTo(WIDTH, 180);
     ctx.lineTo(WIDTH, 320);
     ctx.lineTo(0, 320);
     ctx.closePath();
     ctx.fill();
 
-    // Reservoir lake
-    ctx.fillStyle = "#167EB8";
-    ctx.fillRect(0, 215, 420, 150);
+    // Deep reservoir lake
+    const resGrad = ctx.createLinearGradient(0, 210, 0, 365);
+    resGrad.addColorStop(0, "#1C93CF");
+    resGrad.addColorStop(1, "#0B4C7D");
+    ctx.fillStyle = resGrad;
+    ctx.fillRect(0, 210, 425, 160);
 
-    // Giant dam wall
-    ctx.fillStyle = "#8C95A6";
+    // Concrete dam wall
+    ctx.fillStyle = "#8C97AB";
     ctx.beginPath();
-    ctx.moveTo(395, 170);
-    ctx.lineTo(475, 170);
-    ctx.lineTo(525, 365);
+    ctx.moveTo(395, 168);
+    ctx.lineTo(476, 168);
+    ctx.lineTo(526, 365);
     ctx.lineTo(395, 365);
     ctx.closePath();
     ctx.fill();
 
-    // Flowing spillway water
-    const splash = Math.sin(t * 9) * 4;
-    ctx.fillStyle = "#8FE2FF";
+    // Animated roaring spillway waterfall
+    const splash = Math.sin(t * 10) * 5;
+    ctx.fillStyle = "#A3ECFF";
     ctx.beginPath();
-    ctx.moveTo(435, 195);
-    ctx.lineTo(472, 195);
-    ctx.lineTo(565 + splash, 365);
-    ctx.lineTo(485 + splash, 365);
+    ctx.moveTo(434, 192);
+    ctx.lineTo(472, 192);
+    ctx.lineTo(570 + splash, 365);
+    ctx.lineTo(486 + splash, 365);
     ctx.closePath();
     ctx.fill();
 
@@ -498,73 +683,98 @@
     ctx.fillStyle = C.water;
     ctx.fillRect(485, 325, WIDTH - 485, 143);
 
+    // Foam puffs
+    for (let i = 0; i < 4; i++) {
+      const r = 10 + ((t * 18 + i * 7) % 14);
+      ctx.fillStyle = "rgba(255,255,255,0.68)";
+      ctx.beginPath();
+      ctx.arc(500 + i * 24, 344 + Math.sin(t * 5 + i) * 3, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Stat card
-    roundRect(ctx, 565, 108, 228, 86, 16);
-    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    roundRect(ctx, 560, 102, 236, 98, 18);
+    ctx.fillStyle = C.white;
     ctx.fill();
     ctx.strokeStyle = C.navy;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.fillStyle = C.pink;
-    ctx.font = "800 28px Poppins, sans-serif";
+    ctx.font = "800 30px Poppins, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("900+ Dams", 679, 146);
+    ctx.fillText("900+ Dams", 678, 144);
     ctx.fillStyle = C.navy;
-    ctx.font = "600 12.5px Poppins, sans-serif";
-    ctx.fillText("SRSP • Polavaram Dam", 679, 172);
+    ctx.font = "600 13px Poppins, sans-serif";
+    ctx.fillText("SRSP • Polavaram Dam", 678, 168);
+    ctx.fillStyle = "#5A6A94";
+    ctx.font = "500 11.5px Poppins, sans-serif";
+    ctx.fillText("Stores water & makes electricity", 678, 187);
     ctx.textAlign = "left";
   }
 
   function drawPollution(ctx, t) {
-    // Split screen: Clean River vs Polluted / Green Blanket
-    ctx.fillStyle = "#DFF6FF";
+    // Clean side (left)
+    ctx.fillStyle = "#DAF5FF";
     ctx.fillRect(0, 0, WIDTH / 2, HEIGHT);
-    ctx.fillStyle = "#E6E8ED";
-    ctx.fillRect(WIDTH / 2, 0, WIDTH / 2, HEIGHT);
-
-    // Clean side
     ctx.fillStyle = C.grass;
     ctx.fillRect(0, 175, WIDTH / 2, 95);
     ctx.fillStyle = C.water;
     ctx.fillRect(0, 260, WIDTH / 2, 208);
-    drawTree(ctx, 75, 165, 0.85);
-    drawTree(ctx, 320, 170, 0.78);
+    drawTree(ctx, 72, 164, 0.85, Math.sin(t * 1.8) * 1.5);
+    drawTree(ctx, 326, 168, 0.78, Math.sin(t * 1.6 + 1) * 1.5);
 
-    roundRect(ctx, 52, 92, 310, 42, 21);
-    ctx.fillStyle = "#17B26A";
+    // Happy jumping fish
+    const fj = Math.abs(Math.sin(t * 2.8)) * 28;
+    ctx.fillStyle = "#FFD166";
+    ctx.beginPath();
+    ctx.ellipse(205, 304 - fj, 22, 10, -0.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = C.white;
-    ctx.font = "700 16px Poppins, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("Clean Healthy River ✓", 207, 119);
+    drawPill(ctx, "Clean Healthy River ✓", 208, 86, C.green, C.white, 15, "center");
 
-    // Polluted side with 'green blanket'
-    ctx.fillStyle = "#8C919B";
+    // Polluted side (right)
+    ctx.fillStyle = "#E3E6EC";
+    ctx.fillRect(WIDTH / 2, 0, WIDTH / 2, HEIGHT);
+    ctx.fillStyle = "#8C929D";
     ctx.fillRect(WIDTH / 2, 175, WIDTH / 2, 95);
     ctx.fillStyle = "#6B8E4E";
     ctx.fillRect(WIDTH / 2, 260, WIDTH / 2, 208);
 
-    // Factory pipe
-    ctx.fillStyle = "#5B616E";
-    ctx.fillRect(WIDTH / 2 + 240, 128, 120, 56);
-    ctx.fillRect(WIDTH / 2 + 190, 215, 78, 22);
+    // Factory & dark smoke puffs
+    ctx.fillStyle = "#565C68";
+    ctx.fillRect(WIDTH / 2 + 240, 128, 124, 58);
+    ctx.fillRect(WIDTH / 2 + 292, 98, 22, 34);
+    for (let s = 0; s < 3; s++) {
+      const sy = 88 - ((t * 22 + s * 18) % 44);
+      ctx.fillStyle = "rgba(95,100,112,0.5)";
+      ctx.beginPath();
+      ctx.arc(WIDTH / 2 + 303 + s * 12, sy, 12 + s * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Drain pipe
+    ctx.fillStyle = "#4A505A";
+    ctx.fillRect(WIDTH / 2 + 186, 214, 78, 24);
+    ctx.fillStyle = "#4F5A45";
+    ctx.fillRect(WIDTH / 2 + 180, 232, 18, 42 + Math.sin(t * 6) * 4);
 
-    // Green algae patches
-    ctx.fillStyle = "#88B04B";
+    // Spreading 'green blanket'
+    ctx.fillStyle = "#8CB34B";
     for (let i = 0; i < 6; i++) {
       ctx.beginPath();
-      ctx.ellipse(WIDTH / 2 + 65 + i * 58, 295 + (i % 2) * 26 + Math.sin(t * 2 + i) * 3, 42, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(
+        WIDTH / 2 + 65 + i * 58,
+        295 + (i % 2) * 24 + Math.sin(t * 2.2 + i) * 3,
+        44,
+        15,
+        0,
+        0,
+        Math.PI * 2
+      );
       ctx.fill();
     }
 
-    roundRect(ctx, WIDTH / 2 + 52, 92, 312, 42, 21);
-    ctx.fillStyle = C.pink;
-    ctx.fill();
-    ctx.fillStyle = C.white;
-    ctx.fillText("Pollution & 'Green Blanket' ✗", WIDTH / 2 + 208, 119);
-    ctx.textAlign = "left";
+    drawPill(ctx, "Pollution & 'Green Blanket' ✗", WIDTH / 2 + 208, 86, C.pink, C.white, 14.5, "center");
 
-    // Divider
+    // Center divider
     ctx.strokeStyle = C.white;
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -574,21 +784,21 @@
   }
 
   function drawFlood(ctx, t) {
-    drawSky(ctx, "#66829E", "#AFC3D6", t);
+    drawSky(ctx, "#5A7694", "#A4BCD4", t, false);
 
-    // Animated rain
-    ctx.strokeStyle = "rgba(255,255,255,0.65)";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 38; i++) {
-      const rx = (i * 23 + t * 22) % WIDTH;
-      const ry = (i * 47 + t * 220) % 330;
+    // Rain streaks
+    ctx.strokeStyle = "rgba(255,255,255,0.68)";
+    ctx.lineWidth = 2.2;
+    for (let i = 0; i < 42; i++) {
+      const rx = (i * 23 + t * 28) % WIDTH;
+      const ry = (i * 47 + t * 240) % 320;
       ctx.beginPath();
       ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 6, ry + 18);
+      ctx.lineTo(rx - 7, ry + 18);
       ctx.stroke();
     }
 
-    // Left bare slope (flooding)
+    // Left bare slope
     ctx.fillStyle = "#B87A4B";
     ctx.beginPath();
     ctx.moveTo(0, 175);
@@ -598,7 +808,7 @@
     ctx.closePath();
     ctx.fill();
 
-    // Right green slope (trees soak water)
+    // Right green slope
     ctx.fillStyle = C.grass;
     ctx.beginPath();
     ctx.moveTo(WIDTH, 175);
@@ -607,35 +817,22 @@
     ctx.lineTo(WIDTH, HEIGHT);
     ctx.closePath();
     ctx.fill();
-    drawTree(ctx, 560, 210, 0.95);
-    drawTree(ctx, 680, 175, 1.15);
+    drawTree(ctx, 560, 208, 0.95, Math.sin(t * 2) * 2);
+    drawTree(ctx, 680, 174, 1.15, Math.sin(t * 1.8 + 1) * 2);
 
-    // Rising water channel center
+    // Rising floodwater center
     ctx.fillStyle = "#1E88C9";
-    ctx.fillRect(WIDTH / 2 - 55, 315 - Math.sin(t * 2) * 8, 110, 160);
+    ctx.fillRect(WIDTH / 2 - 58, 312 - Math.sin(t * 2.4) * 9, 116, 165);
 
-    // Comparison banners
-    roundRect(ctx, 28, 92, 330, 44, 14);
-    ctx.fillStyle = "rgba(180,35,24,0.92)";
-    ctx.fill();
-    ctx.fillStyle = C.white;
-    ctx.font = "700 14.5px Poppins, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("No trees → Fast runoff & floods", 193, 119);
-
-    roundRect(ctx, 474, 92, 330, 44, 14);
-    ctx.fillStyle = "rgba(23,178,106,0.95)";
-    ctx.fill();
-    ctx.fillStyle = C.white;
-    ctx.fillText("Trees → Slow rain & soak soil ✓", 639, 119);
-    ctx.textAlign = "left";
+    drawPill(ctx, "No trees → Fast runoff & floods", 196, 86, "#B42318", C.white, 13.5, "center");
+    drawPill(ctx, "Trees → Slow rain & soak soil ✓", 636, 86, C.green, C.white, 13.5, "center");
   }
 
   function drawDrought(ctx, t) {
-    drawSky(ctx, "#F8C471", "#FDEBD0", t);
+    drawSky(ctx, "#F9C772", "#FEF0D4", t, false);
 
-    // Left card: Chennai 2019
-    roundRect(ctx, 42, 112, 355, 225, 22);
+    // Chennai 2019 Card
+    roundRect(ctx, 40, 96, 358, 240, 22);
     ctx.fillStyle = C.white;
     ctx.fill();
     ctx.strokeStyle = "#E67E22";
@@ -643,18 +840,30 @@
     ctx.stroke();
     ctx.fillStyle = "#D35400";
     ctx.font = "800 22px Poppins, sans-serif";
-    ctx.fillText("Chennai (2019)", 72, 162);
+    ctx.fillText("Chennai (2019)", 70, 146);
     ctx.fillStyle = C.navy;
-    ctx.font = "500 16px Poppins, sans-serif";
-    ctx.fillText("Reservoirs dried up —", 72, 200);
-    ctx.fillText("special water trains", 72, 226);
-    ctx.fillText("brought drinking water.", 72, 252);
-    ctx.font = "600 13.5px Poppins, sans-serif";
-    ctx.fillStyle = "#D35400";
-    ctx.fillText("🚰 Water Shortage", 72, 298);
+    ctx.font = "500 15.5px Poppins, sans-serif";
+    ctx.fillText("Reservoirs dried up — special", 70, 182);
+    ctx.fillText("water trains carried drinking", 70, 206);
+    ctx.fillText("water from other districts.", 70, 230);
 
-    // Right card: Bengaluru 2022
-    roundRect(ctx, 434, 112, 355, 225, 22);
+    // Animated mini water train
+    const tx = 70 + ((t * 48) % 210);
+    ctx.fillStyle = "#1D7AF3";
+    roundRect(ctx, tx, 260, 74, 28, 6);
+    ctx.fill();
+    ctx.fillStyle = C.white;
+    ctx.font = "700 10px Poppins, sans-serif";
+    ctx.fillText("WATER", tx + 18, 278);
+    ctx.strokeStyle = "#8C95A6";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(64, 294);
+    ctx.lineTo(372, 294);
+    ctx.stroke();
+
+    // Bengaluru 2022 Card
+    roundRect(ctx, 434, 96, 358, 240, 22);
     ctx.fillStyle = C.white;
     ctx.fill();
     ctx.strokeStyle = C.waterDeep;
@@ -662,59 +871,67 @@
     ctx.stroke();
     ctx.fillStyle = C.waterDeep;
     ctx.font = "800 22px Poppins, sans-serif";
-    ctx.fillText("Bengaluru (2022)", 464, 162);
+    ctx.fillText("Bengaluru (2022)", 464, 146);
     ctx.fillStyle = C.navy;
-    ctx.font = "500 16px Poppins, sans-serif";
-    ctx.fillText("Heavy rains flooded", 464, 200);
-    ctx.fillText("homes and roads.", 464, 226);
-    ctx.fillText("Manage water wisely!", 464, 252);
-    ctx.font = "600 13.5px Poppins, sans-serif";
-    ctx.fillStyle = C.waterDeep;
-    ctx.fillText("🌧 Excess Rain & Floods", 464, 298);
+    ctx.font = "500 15.5px Poppins, sans-serif";
+    ctx.fillText("Heavy rains flooded homes", 464, 182);
+    ctx.fillText("and roads — showing why", 464, 206);
+    ctx.fillText("wise water use matters!", 464, 230);
+
+    drawPill(ctx, "🌧 Floods • Excess Water", 613, 256, "#E3F3FF", C.waterDeep, 13, "center");
   }
 
   function drawSave(ctx, t) {
-    drawSky(ctx, "#66C7F4", "#E1F7FF", t);
+    drawSky(ctx, "#5DC4F5", "#E2F7FF", t);
 
-    // Sparkling blue river
-    ctx.fillStyle = C.water;
-    ctx.fillRect(0, 295, WIDTH, 173);
+    const rg = ctx.createLinearGradient(0, 295, 0, HEIGHT);
+    rg.addColorStop(0, "#24ADE6");
+    rg.addColorStop(1, "#0B5F9B");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 295, WIDTH, HEIGHT - 295);
 
-    drawTree(ctx, 110, 235, 1.0);
-    drawTree(ctx, 725, 235, 1.0);
+    drawTree(ctx, 96, 232, 1.0, Math.sin(t * 1.8) * 1.5);
+    drawTree(ctx, 736, 232, 1.0, Math.sin(t * 1.7 + 1) * 1.5);
 
-    // Sparkling drop in center
-    const bounce = Math.sin(t * 3) * 8;
+    // Cute smiling animated water drop mascot
+    const bounce = Math.sin(t * 3.2) * 7;
+    ctx.save();
+    ctx.translate(416, 146 + bounce);
     ctx.fillStyle = "#00A8E8";
+    ctx.strokeStyle = C.navy;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(416, 102 + bounce);
-    ctx.quadraticCurveTo(466, 170 + bounce, 416, 198 + bounce);
-    ctx.quadraticCurveTo(366, 170 + bounce, 416, 102 + bounce);
+    ctx.moveTo(0, -48);
+    ctx.quadraticCurveTo(48, 12, 0, 44);
+    ctx.quadraticCurveTo(-48, 12, 0, -48);
     ctx.fill();
+    ctx.stroke();
+    // Eyes
+    ctx.fillStyle = C.navy;
+    ctx.beginPath();
+    ctx.arc(-11, 6, 3.8, 0, Math.PI * 2);
+    ctx.arc(11, 6, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    // Smile
+    ctx.strokeStyle = C.navy;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(0, 14, 11, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+    ctx.restore();
 
-    // Action pills
     const tips = [
-      "Turn off tap while brushing",
-      "Fix leaking taps with adults",
-      "Reuse washing water for plants",
-      "Keep plastic out of rivers"
+      "✓ Turn off tap while brushing",
+      "✓ Fix leaking taps with adults",
+      "✓ Reuse washing water for plants",
+      "✓ Keep plastic out of rivers"
     ];
     tips.forEach((tip, i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
-      const tx = 148 + col * 276;
-      const ty = 216 + row * 48;
-      roundRect(ctx, tx, ty, 260, 38, 19);
-      ctx.fillStyle = "rgba(255,255,255,0.95)";
-      ctx.fill();
-      ctx.strokeStyle = C.pink;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = C.navy;
-      ctx.font = "600 13.5px Poppins, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(`✓ ${tip}`, tx + 130, ty + 24);
-      ctx.textAlign = "left";
+      const tx = 278 + col * 276;
+      const ty = 214 + row * 46;
+      drawPill(ctx, tip, tx, ty, C.white, C.navy, 13.5, "center");
     });
   }
 
@@ -732,59 +949,39 @@
   };
 
   function drawOverlayChrome(ctx, scene, index, total, progressPct) {
-    // Top bar: Scene badge + title (left) and Curiosense Edu pill (right, NO Gemini watermark)
-    roundRect(ctx, 18, 14, 108, 32, 16);
-    ctx.fillStyle = C.pink;
+    // Scene badge
+    drawPill(ctx, `Scene ${index + 1}/${total}`, 16, 14, C.pink, C.white, 13);
+
+    // Scene title badge
+    drawPill(ctx, scene.title, 122, 14, "rgba(10,36,114,0.92)", C.white, 14);
+
+    // Clean brand tag (NO Gemini watermark)
+    drawPill(ctx, "CURIOSENSE • TWAU", WIDTH - 102, 14, "rgba(255,255,255,0.88)", C.navy, 11, "center");
+
+    // Clear, high-contrast bottom caption + subtitle card
+    roundRect(ctx, 18, HEIGHT - 102, WIDTH - 36, 82, 15);
+    ctx.fillStyle = "rgba(8, 18, 48, 0.88)";
     ctx.fill();
-    ctx.fillStyle = C.white;
+
+    // Key takeaway caption line
+    ctx.fillStyle = C.gold;
     ctx.font = "700 13.5px Poppins, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`Scene ${index + 1} / ${total}`, 72, 35);
-    ctx.textAlign = "left";
+    ctx.fillText(scene.caption || "", 34, HEIGHT - 76);
 
-    // Scene title pill
-    ctx.font = "700 15.5px Poppins, sans-serif";
-    const titleW = Math.min(360, ctx.measureText(scene.title).width + 30);
-    roundRect(ctx, 136, 14, titleW, 32, 16);
-    ctx.fillStyle = "rgba(10, 36, 114, 0.88)";
-    ctx.fill();
+    // Readable narration subtitle (max 2 wrapped lines)
     ctx.fillStyle = C.white;
-    ctx.fillText(scene.title, 151, 35);
-
-    // Subtle clean brand label (top right)
-    roundRect(ctx, WIDTH - 156, 14, 138, 28, 14);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.86)";
-    ctx.fill();
-    ctx.fillStyle = C.navy;
-    ctx.font = "700 11.5px Poppins, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("CURIOSENSE • TWAU", WIDTH - 87, 32);
-    ctx.textAlign = "left";
-
-    // Bottom caption + subtitle bar
-    roundRect(ctx, 20, HEIGHT - 96, WIDTH - 40, 76, 14);
-    ctx.fillStyle = "rgba(8, 18, 48, 0.84)";
-    ctx.fill();
-
-    // Highlighted key caption
-    ctx.fillStyle = "#FFD166";
-    ctx.font = "700 13px Poppins, sans-serif";
-    ctx.fillText(scene.caption || "", 36, HEIGHT - 71);
-
-    // Narration subtitle (max 2 wrapped lines)
-    ctx.fillStyle = C.white;
-    ctx.font = "500 14.5px Poppins, sans-serif";
-    const lines = wrapText(ctx, scene.narration || "", WIDTH - 76);
-    ctx.fillText(lines[0] || "", 36, HEIGHT - 47);
+    ctx.font = "500 15px Poppins, sans-serif";
+    const lines = wrapText(ctx, scene.narration || "", WIDTH - 72);
+    ctx.fillText(lines[0] || "", 34, HEIGHT - 50);
     if (lines[1]) {
-      ctx.fillText(lines[1] + (lines.length > 2 ? "…" : ""), 36, HEIGHT - 28);
+      ctx.fillText(lines[1] + (lines.length > 2 ? "…" : ""), 34, HEIGHT - 29);
     }
 
-    // Thin progress bar along very bottom edge of canvas
-    ctx.fillStyle = "rgba(255,255,255,0.25)";
-    ctx.fillRect(0, HEIGHT - 5, WIDTH, 5);
+    // Progress bar at very bottom edge
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.fillRect(0, HEIGHT - 6, WIDTH, 6);
     ctx.fillStyle = C.pink;
-    ctx.fillRect(0, HEIGHT - 5, WIDTH * Math.min(1, Math.max(0, progressPct)), 5);
+    ctx.fillRect(0, HEIGHT - 6, WIDTH * Math.min(1, Math.max(0, progressPct)), 6);
   }
 
   class LessonVideoEngine {
@@ -814,19 +1011,43 @@
       this.lastSpokenScene = -1;
       this.renderFrame(0);
       this._emitTime();
+      this._emitSceneChange(0);
     }
 
     getSceneAt(timeSec) {
-      if (!this.scenes.length) return { index: 0, scene: null, localTime: 0 };
+      if (!this.scenes.length) return { index: 0, scene: null, localTime: 0, startTime: 0 };
       let acc = 0;
       for (let i = 0; i < this.scenes.length; i++) {
         const dur = Number(this.scenes[i].duration) || 10;
         if (timeSec < acc + dur || i === this.scenes.length - 1) {
-          return { index: i, scene: this.scenes[i], localTime: Math.max(0, timeSec - acc) };
+          return { index: i, scene: this.scenes[i], localTime: Math.max(0, timeSec - acc), startTime: acc };
         }
         acc += dur;
       }
-      return { index: 0, scene: this.scenes[0], localTime: 0 };
+      return { index: 0, scene: this.scenes[0], localTime: 0, startTime: 0 };
+    }
+
+    getSceneStartTime(index) {
+      let acc = 0;
+      for (let i = 0; i < index && i < this.scenes.length; i++) {
+        acc += Number(this.scenes[i].duration) || 10;
+      }
+      return acc;
+    }
+
+    jumpToScene(index) {
+      const clamped = Math.max(0, Math.min(this.scenes.length - 1, index));
+      this.seek(this.getSceneStartTime(clamped));
+    }
+
+    nextScene() {
+      const { index } = this.getSceneAt(this.currentTime);
+      this.jumpToScene(index + 1);
+    }
+
+    prevScene() {
+      const { index } = this.getSceneAt(this.currentTime);
+      this.jumpToScene(index - 1);
     }
 
     renderFrame(timeSec) {
@@ -834,7 +1055,14 @@
       if (!scene) return;
       const drawer = SCENE_DRAWERS[scene.type] || drawMountains;
       this.ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+      // Gentle entrance zoom/fade transition for first 0.45s of each scene
+      const fadeIn = Math.min(1, localTime / 0.45);
+      this.ctx.save();
+      this.ctx.globalAlpha = 0.72 + fadeIn * 0.28;
       drawer(this.ctx, localTime);
+      this.ctx.restore();
+
       const pct = this.totalDuration > 0 ? timeSec / this.totalDuration : 0;
       drawOverlayChrome(this.ctx, scene, index, this.scenes.length, pct);
     }
@@ -847,8 +1075,8 @@
       if (!scene || !scene.narration) return;
 
       const utter = new SpeechSynthesisUtterance(scene.narration);
-      utter.rate = 0.96;
-      utter.pitch = 1.04;
+      utter.rate = 0.90;
+      utter.pitch = 1.05;
       const voices = window.speechSynthesis.getVoices() || [];
       const preferred =
         voices.find((v) => /en-IN/i.test(v.lang)) ||
@@ -869,6 +1097,7 @@
       if (index !== this.lastSpokenScene) {
         this.lastSpokenScene = index;
         this.speakScene(index);
+        this._emitSceneChange(index);
       }
       if (this.cb.onPlayState) this.cb.onPlayState(true);
       this._tick();
@@ -895,8 +1124,9 @@
       this.currentTime = Math.max(0, Math.min(this.totalDuration, timeSec));
       this.renderFrame(this.currentTime);
       this._emitTime();
+      const { index } = this.getSceneAt(this.currentTime);
+      this._emitSceneChange(index);
       if (this.playing) {
-        const { index } = this.getSceneAt(this.currentTime);
         this.lastSpokenScene = index;
         this.speakScene(index);
       }
@@ -925,6 +1155,7 @@
         this.renderFrame(this.currentTime);
         this._emitTime();
         this.pause();
+        if (this.cb.onComplete) this.cb.onComplete();
         return;
       }
 
@@ -932,6 +1163,7 @@
       if (index !== this.lastSpokenScene) {
         this.lastSpokenScene = index;
         this.speakScene(index);
+        this._emitSceneChange(index);
       }
 
       this.renderFrame(this.currentTime);
@@ -945,10 +1177,12 @@
       }
     }
 
-    /**
-     * Dynamically encodes the animated scenes into a brand-new watermark-free
-     * downloadable .webm video file using MediaRecorder + canvas.captureStream().
-     */
+    _emitSceneChange(index) {
+      if (this.cb.onSceneChange) {
+        this.cb.onSceneChange(index);
+      }
+    }
+
     async exportVideo(filename, onProgress) {
       if (this.exporting || !this.scenes.length) return;
       this.pause();
@@ -961,7 +1195,7 @@
       const stream = this.canvas.captureStream(30);
       const mimeTypes = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
       const mimeType = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || "video/webm";
-      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 2500000 });
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 2800000 });
       const chunks = [];
 
       recorder.ondataavailable = (e) => {
@@ -969,15 +1203,11 @@
       };
 
       const donePromise = new Promise((resolve) => {
-        recorder.onstop = () => {
-          const blob = new Blob(chunks, { type: mimeType });
-          resolve(blob);
-        };
+        recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
       });
 
       recorder.start();
 
-      // Capture 2 seconds per scene smoothly (≈16–18s total export)
       const perSceneMs = 2000;
       const totalMs = this.scenes.length * perSceneMs;
       const startWall = performance.now();
@@ -987,7 +1217,7 @@
           const elapsed = performance.now() - startWall;
           const pct = Math.min(1, elapsed / totalMs);
           const sceneIdx = Math.min(this.scenes.length - 1, Math.floor(elapsed / perSceneMs));
-          const localSec = ((elapsed % perSceneMs) / 1000) * 1.4;
+          const localSec = ((elapsed % perSceneMs) / 1000) * 1.6;
           const scene = this.scenes[sceneIdx];
 
           const drawer = SCENE_DRAWERS[scene.type] || drawMountains;
@@ -997,11 +1227,8 @@
 
           if (onProgress) onProgress(Math.round(pct * 100), sceneIdx + 1, this.scenes.length);
 
-          if (elapsed < totalMs) {
-            requestAnimationFrame(step);
-          } else {
-            resolve();
-          }
+          if (elapsed < totalMs) requestAnimationFrame(step);
+          else resolve();
         };
         requestAnimationFrame(step);
       });
