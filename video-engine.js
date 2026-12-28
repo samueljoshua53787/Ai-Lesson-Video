@@ -1003,6 +1003,18 @@
       this.lastSpokenScene = -1;
       this.isSpeaking = false;
       this._cachedVoices = [];
+      this.audioEl = new Audio();
+      this.audioEl.preload = "auto";
+      this.audioEl.playbackRate = 1.0;
+      this.audioEl.addEventListener("playing", () => {
+        this.isSpeaking = true;
+      });
+      this.audioEl.addEventListener("ended", () => {
+        this.isSpeaking = false;
+      });
+      this.audioEl.addEventListener("error", () => {
+        this.isSpeaking = false;
+      });
 
       if ("speechSynthesis" in window) {
         const loadVoices = () => {
@@ -1127,22 +1139,51 @@
       drawOverlayChrome(this.ctx, scene, index, this.scenes.length, pct);
     }
 
-    speakScene(index) {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
+    stopAudio() {
       this.isSpeaking = false;
+      try {
+        this.audioEl.pause();
+        this.audioEl.currentTime = 0;
+      } catch (_) {}
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    speakScene(index) {
+      this.stopAudio();
       if (this.muted || !this.playing) return;
       const scene = this.scenes[index];
       if (!scene || !scene.narration) return;
 
-      const utter = new SpeechSynthesisUtterance(scene.narration);
-      // Soft, calm girl voice explaining slowly and clearly at 1x playback
-      utter.rate = 0.84;
-      utter.pitch = 1.14;
-      utter.volume = 0.9;
+      // Prefer pre-synthesized Indian English soft girl neural voice MP3 at 1x speed
+      if (scene.audioSrc && !scene.edited) {
+        this.isSpeaking = true;
+        this.audioEl.src = scene.audioSrc;
+        this.audioEl.muted = this.muted;
+        this.audioEl.playbackRate = 1.0;
+        this.audioEl.currentTime = 0;
+        const p = this.audioEl.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            this._speakFallbackTTS(scene.narration);
+          });
+        }
+        return;
+      }
+
+      this._speakFallbackTTS(scene.narration);
+    }
+
+    _speakFallbackTTS(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.88;
+      utter.pitch = 1.12;
+      utter.volume = 0.92;
       const preferred = this.pickSoftGirlVoice();
       if (preferred) utter.voice = preferred;
-
       utter.onstart = () => {
         this.isSpeaking = true;
       };
@@ -1152,7 +1193,6 @@
       utter.onerror = () => {
         this.isSpeaking = false;
       };
-
       window.speechSynthesis.speak(utter);
     }
 
@@ -1176,14 +1216,11 @@
 
     pause() {
       this.playing = false;
-      this.isSpeaking = false;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      this.stopAudio();
       if (this.cb.onPlayState) this.cb.onPlayState(false);
     }
 
@@ -1206,9 +1243,10 @@
 
     setMuted(muted) {
       this.muted = Boolean(muted);
-      if (this.muted && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      } else if (!this.muted && this.playing) {
+      this.audioEl.muted = this.muted;
+      if (this.muted) {
+        this.stopAudio();
+      } else if (this.playing) {
         const { index } = this.getSceneAt(this.currentTime);
         this.speakScene(index);
       }

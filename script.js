@@ -65,7 +65,11 @@
 
   function cloneModeScenes(modeId) {
     const mode = NARRATIVE_MODES[modeId] || NARRATIVE_MODES.diary;
-    return mode.scenes.map((s) => ({ ...s }));
+    return mode.scenes.map((s, idx) => ({
+      ...s,
+      audioSrc: `assets/audio/${modeId}-${idx + 1}.mp3`,
+      edited: false
+    }));
   }
 
   function formatTime(seconds) {
@@ -289,6 +293,7 @@
           const i = Number(ta.dataset.sceneIdx);
           if (editableScenes[i]) {
             editableScenes[i].narration = ta.value;
+            editableScenes[i].edited = true;
           }
         });
       });
