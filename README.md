@@ -2,7 +2,7 @@
 
 A working, **watermark-free** web prototype built for the **Curiosense Innovations Pvt Ltd** internship challenge that dynamically converts **NCERT Class 5 — The World Around Us (*Our Wondrous World*), Chapter 2: "Journey of a River" (Reprint 2026-27)** into an animated educational video with voiceover and downloadable export.
 
-Live Demo: **`https://ai-lesson-video.netlify.app/`**
+Live Demo (GitHub Pages): **`https://samueljoshua53787.github.io/Ai-Lesson-Video/`**
 
 ## What Changed Based on Reviewer Feedback
 - **Removed pre-generated Gemini-watermarked MP4** completely — zero watermarks anywhere in the prototype.
