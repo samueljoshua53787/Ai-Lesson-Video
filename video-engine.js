@@ -1001,6 +1001,66 @@
       this.rafId = null;
       this.lastTs = null;
       this.lastSpokenScene = -1;
+      this.isSpeaking = false;
+      this._cachedVoices = [];
+
+      if ("speechSynthesis" in window) {
+        const loadVoices = () => {
+          this._cachedVoices = window.speechSynthesis.getVoices() || [];
+        };
+        loadVoices();
+        if (typeof window.speechSynthesis.addEventListener === "function") {
+          window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+        }
+      }
+    }
+
+    pickSoftGirlVoice() {
+      const voices =
+        (window.speechSynthesis.getVoices && window.speechSynthesis.getVoices().length
+          ? window.speechSynthesis.getVoices()
+          : this._cachedVoices) || [];
+
+      const femaleHints = [
+        /neerja/i,
+        /heera/i,
+        /veena/i,
+        /aditi/i,
+        /kavya/i,
+        /priya/i,
+        /raveena/i,
+        /lekha/i,
+        /aria/i,
+        /jenny/i,
+        /samantha/i,
+        /google uk english female/i,
+        /google.*female/i,
+        /zira/i,
+        /moira/i,
+        /karen/i,
+        /tessa/i,
+        /victoria/i,
+        /female/i,
+        /woman/i,
+        /girl/i
+      ];
+
+      // 1. Prefer Indian English soft female voice
+      for (const hint of femaleHints) {
+        const match = voices.find((v) => /en-IN/i.test(v.lang) && hint.test(v.name));
+        if (match) return match;
+      }
+      // 2. Any English soft female voice
+      for (const hint of femaleHints) {
+        const match = voices.find((v) => /^en/i.test(v.lang) && hint.test(v.name));
+        if (match) return match;
+      }
+      // 3. Fallback to Indian English or any English voice
+      return (
+        voices.find((v) => /en-IN/i.test(v.lang)) ||
+        voices.find((v) => /^en/i.test(v.lang)) ||
+        null
+      );
     }
 
     loadScenes(scenes) {
@@ -1070,18 +1130,29 @@
     speakScene(index) {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
+      this.isSpeaking = false;
       if (this.muted || !this.playing) return;
       const scene = this.scenes[index];
       if (!scene || !scene.narration) return;
 
       const utter = new SpeechSynthesisUtterance(scene.narration);
-      utter.rate = 0.90;
-      utter.pitch = 1.05;
-      const voices = window.speechSynthesis.getVoices() || [];
-      const preferred =
-        voices.find((v) => /en-IN/i.test(v.lang)) ||
-        voices.find((v) => /en/i.test(v.lang));
+      // Soft, calm girl voice explaining slowly and clearly at 1x playback
+      utter.rate = 0.84;
+      utter.pitch = 1.14;
+      utter.volume = 0.9;
+      const preferred = this.pickSoftGirlVoice();
       if (preferred) utter.voice = preferred;
+
+      utter.onstart = () => {
+        this.isSpeaking = true;
+      };
+      utter.onend = () => {
+        this.isSpeaking = false;
+      };
+      utter.onerror = () => {
+        this.isSpeaking = false;
+      };
+
       window.speechSynthesis.speak(utter);
     }
 
@@ -1105,6 +1176,7 @@
 
     pause() {
       this.playing = false;
+      this.isSpeaking = false;
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
@@ -1148,7 +1220,22 @@
       const now = performance.now();
       const dt = Math.min(0.1, (now - this.lastTs) / 1000);
       this.lastTs = now;
-      this.currentTime += dt;
+
+      const curInfo = this.getSceneAt(this.currentTime);
+      const sceneDur = Number(curInfo.scene && curInfo.scene.duration) || 10;
+      const nextTime = this.currentTime + dt;
+      const nextInfo = this.getSceneAt(nextTime);
+
+      // Hold gently at end of scene while the soft voice finishes its sentence
+      const aboutToChangeScene =
+        nextInfo.index !== curInfo.index || nextTime >= this.totalDuration;
+      if (aboutToChangeScene && !this.muted && this.isSpeaking && curInfo.localTime >= sceneDur - 0.12) {
+        this.renderFrame(this.currentTime);
+        this.rafId = requestAnimationFrame(() => this._tick());
+        return;
+      }
+
+      this.currentTime = nextTime;
 
       if (this.currentTime >= this.totalDuration) {
         this.currentTime = this.totalDuration;
